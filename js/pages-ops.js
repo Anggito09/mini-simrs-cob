@@ -75,6 +75,8 @@
     const payer1 = Store.getPayerForOrder(episode, 1);
     const payer2 = Store.getPayerForOrder(episode, 2);
     const claim1Final = Store.isClaimFinal(claim1);
+    const scheme = Store.coordinationScheme(episode);
+    const isKapj = Boolean(scheme && scheme.kapj);
     if (!(episode.items || []).length) {
       return { title: "Catat pelayanan", desc: "Tambahkan item layanan sebelum koding dan klaim diproses.", route: "inpatient", role: "pendaftaran", icon: "stethoscope", tone: "blue" };
     }
@@ -88,10 +90,10 @@
       return { title: "Lengkapi dua kuitansi", desc: "Kuitansi dijamin dan tidak dijamin dibentuk dari hasil verifikasi penjamin pertama.", route: "claims", order: 1, role: "verifikator", icon: "receipt", tone: "amber" };
     }
     if (gate.enforced && hasSecond && payer2 && payer2.kind === "bpjs" && !codingDone) {
-      return { title: "Validasi koding BPJS", desc: "Hasil JR dan dua kuitansi sudah tersedia. Kunci koding BPJS sebelum tahap klaim BPJS.", route: "billing", role: "coder", icon: "clipboard", tone: "violet" };
+      return { title: "Validasi koding BPJS", desc: "Hasil " + (payer1 ? payer1.name : "penjamin pertama") + " dan dua kuitansi sudah tersedia. Kunci koding BPJS sebelum tahap klaim BPJS.", route: "billing", role: "coder", icon: "clipboard", tone: "violet" };
     }
     if (hasSecond && !Store.isClaimFinal(claim2)) {
-      return { title: "Proses klaim " + (payer2 ? payer2.name : "penjamin 2"), desc: "Validasi item sisa, buat bundle, grouper, lalu catat persetujuan.", route: "claims", order: 2, role: "verifikator", icon: "filecheck", tone: "blue" };
+      return { title: "Proses klaim " + (payer2 ? payer2.name : "penjamin 2"), desc: isKapj ? "Catat klaim selisih KAPJ: BPJS 75% tarif JKN, asuransi tambahan menanggung selisih sesuai polis." : "Validasi item sisa, buat bundle, grouper, lalu catat persetujuan.", route: "claims", order: 2, role: "verifikator", icon: "filecheck", tone: isKapj ? "teal" : "blue" };
     }
     if (settlement.unresolved > 0) {
       return { title: "Tindak lanjut sisa Rp" + U.number(settlement.unresolved), desc: "Tentukan status selisih. Jangan otomatis membebankan ke pasien.", route: "cashier", role: "verifikator", icon: "alertTriangle", tone: "amber" };
@@ -140,7 +142,7 @@
       '<div class="patient-copy"><div class="flex items-center gap-2 flex-wrap"><h3>' + U.escapeHtml(episode.patient.name) + "</h3>" + U.badge(episode.cobStatus === "single" ? "Single Penjamin" : "CoB · 2 Penjamin", episode.cobStatus === "single" ? "slate" : "teal") + U.badge(status.label, status.tone) + "</div>" +
       '<div class="patient-meta"><span>' + U.icon("file", 12) + U.escapeHtml(episode.patient.rm) + "</span><span>" + U.icon("bed", 12) + U.escapeHtml(episode.admission.ward + " · " + episode.admission.room) + "</span><span>" + U.icon("calendar", 12) + U.formatDate(episode.admission.date) + "</span></div></div></div>" +
       '<div class="text-right"><span class="text-xs muted">Total biaya RS</span><strong class="text-xl" style="display:block;color:var(--navy-900);margin-top:3px">' + U.currency(settlement.total) + "</strong></div></div>" +
-      '<div class="payer-strip">' + payerToken(episode, 1) + (hasSecond ? payerToken(episode, 2) : '<span class="pill">' + U.icon("shield", 14) + "Single payor</span>") + '<span class="pill">' + U.icon("building", 14) + "Sumber tarif: " + U.escapeHtml(episode.tariffSource) + "</span></div>" +
+      '<div class="payer-strip">' + payerToken(episode, 1) + (hasSecond ? payerToken(episode, 2) : '<span class="pill">' + U.icon("shield", 14) + "Single payor</span>") + '<span class="pill">' + U.icon("route", 14) + "Skema: " + U.escapeHtml((Store.coordinationScheme(episode) || {}).short || "Umum") + '</span><span class="pill">' + U.icon("building", 14) + "Sumber tarif: " + U.escapeHtml(episode.tariffSource) + "</span></div>" +
       C.stepper(steps) +
       '<div class="spotlight-actions">' +
       '<button class="btn btn-primary" data-action="navigate" data-route="billing">' + U.icon("receipt", 15) + "Buka billing</button>" +
@@ -198,6 +200,8 @@
       const payer2 = Store.getPayerForOrder(episode, 2);
       const hasSecond = Boolean(Store.getGuarantor(episode, 2));
       const claim1Final = Store.isClaimFinal(claim1);
+      const scheme = Store.coordinationScheme(episode);
+      const isKapj = Boolean(scheme && scheme.kapj);
       if (gate.enforced && payer1 && payer1.kind === "bpjs" && !gate.ready) {
         tasks.push({ icon: "clipboard", tone: "violet", title: "Validasi koding BPJS", desc: "ICD-10, ICD-9, dan kesiapan klaim BPJS", role: "Coder" });
       }
@@ -208,10 +212,10 @@
         tasks.push({ icon: "receipt", tone: "amber", title: "Lengkapi dua kuitansi", desc: "Kuitansi dijamin dan tidak dijamin dari hasil penjamin pertama", role: "Verifikator" });
       }
       if (gate.enforced && hasSecond && payer2 && payer2.kind === "bpjs" && !gate.ready) {
-        tasks.push({ icon: "clipboard", tone: "violet", title: "Validasi koding BPJS", desc: "Dilakukan setelah hasil JR dan dua kuitansi tersedia", role: "Coder" });
+        tasks.push({ icon: "clipboard", tone: "violet", title: "Validasi koding BPJS", desc: "Dilakukan setelah hasil " + (payer1 ? payer1.name : "penjamin pertama") + " dan dua kuitansi tersedia", role: "Coder" });
       }
       if (hasSecond && !Store.isClaimFinal(claim2)) {
-        tasks.push({ icon: "filecheck", tone: "blue", title: "Bundle & klaim " + (payer2 || {}).name, desc: "Gunakan hanya item sisa yang eligible", role: "Verifikator" });
+        tasks.push({ icon: "filecheck", tone: isKapj ? "teal" : "blue", title: (isKapj ? "Klaim selisih " : "Bundle & klaim ") + (payer2 || {}).name, desc: isKapj ? "BPJS 75% tarif JKN, asuransi menanggung selisih sesuai polis" : "Gunakan hanya item sisa yang eligible", role: "Verifikator" });
       }
       if (settlement.unresolved > 0) {
         tasks.push({ icon: "alertTriangle", tone: "amber", title: "Tindak lanjut selisih " + U.currency(settlement.unresolved), desc: "Belum otomatis menjadi tanggungan pasien", role: "Verifikator / Kasir" });
@@ -261,20 +265,256 @@
       "</tbody></table></div></div>";
   }
 
+  const FINANCE_COLORS = ["var(--teal-600)", "var(--blue-600)", "var(--amber-600)", "var(--violet-600)", "var(--coral-600)", "#0ea5e9", "#64748b"];
+
+  function financeReportData() {
+    const state = Store.getState();
+    const episodes = state.episodes || [];
+    const categoryMap = {};
+    const payerMap = {};
+    const methodMap = {};
+    let total = 0;
+    let submitted = 0;
+    let approved = 0;
+    let received = 0;
+    let approvedReceivable = 0;
+    let pending = 0;
+    let patientReceivable = 0;
+    let followupReceivable = 0;
+    let unresolved = 0;
+    let patient = 0;
+    let followup = 0;
+    let claimCount = 0;
+    let paymentCount = 0;
+
+    const rows = episodes.map(function (episode) {
+      const settlement = Store.getSettlement(episode);
+      const episodePayments = episode.payments || [];
+      const episodeReceived = U.sum(episodePayments, function (payment) { return Number(payment.amount || 0); });
+      total += settlement.total;
+      approved += settlement.approved;
+      received += episodeReceived;
+      patientReceivable += settlement.patientReceivable;
+      followupReceivable += settlement.followupReceivable;
+      unresolved += settlement.unresolved;
+      patient += settlement.patient;
+      followup += settlement.followup;
+      paymentCount += episodePayments.length;
+
+      (episode.items || []).forEach(function (item) {
+        const key = item.category || "Lainnya";
+        const value = Number(item.net || (Number(item.qty || 0) * Number(item.unitPrice || 0)));
+        categoryMap[key] = (categoryMap[key] || 0) + value;
+      });
+
+      (episode.claims || []).forEach(function (claim) {
+        const payer = Store.payerById(claim.payerId);
+        if (!payer) return;
+        claimCount += 1;
+        if (!payerMap[payer.id]) {
+          payerMap[payer.id] = { payer: payer, submitted: 0, approved: 0, paid: 0, pending: 0, outstanding: 0, receivable: 0 };
+        }
+        const claimSubmitted = Number(claim.submittedAmount || 0);
+        const claimApproved = Store.isClaimFinal(claim) ? Number(claim.approvedAmount || 0) : 0;
+        const claimPaid = Store.paidForClaim(episode, claim.order);
+        const claimPending = Store.isClaimFinal(claim) ? Math.max(Number(claim.pendingAmount || 0), Math.max(0, claimSubmitted - claimApproved)) : 0;
+        const claimOutstanding = Math.max(0, claimApproved - claimPaid);
+        submitted += claimSubmitted;
+        approvedReceivable += claimOutstanding;
+        pending += claimPending;
+        payerMap[payer.id].submitted += claimSubmitted;
+        payerMap[payer.id].approved += claimApproved;
+        payerMap[payer.id].paid += claimPaid;
+        payerMap[payer.id].pending += claimPending;
+        payerMap[payer.id].outstanding += claimOutstanding;
+        payerMap[payer.id].receivable += claimPending + claimOutstanding;
+      });
+
+      episodePayments.forEach(function (payment) {
+        const method = payment.method || "Lainnya";
+        methodMap[method] = (methodMap[method] || 0) + Number(payment.amount || 0);
+      });
+
+      return {
+        episode: episode,
+        settlement: settlement,
+        received: episodeReceived,
+        status: Store.episodeStatus(episode)
+      };
+    });
+
+    const categories = Object.keys(categoryMap).map(function (label) {
+      return { label: label, value: categoryMap[label] };
+    }).filter(function (item) { return item.value > 0; }).sort(function (a, b) { return b.value - a.value; });
+
+    const payers = Object.keys(payerMap).map(function (key) { return payerMap[key]; }).sort(function (a, b) {
+      return (b.receivable + b.approved) - (a.receivable + a.approved);
+    });
+
+    const methods = Object.keys(methodMap).map(function (label) {
+      return { label: label, value: methodMap[label] };
+    }).sort(function (a, b) { return b.value - a.value; });
+
+    const dates = episodes.map(function (episode) { return episode.admission && episode.admission.date; }).filter(Boolean).sort();
+    const from = dates.length ? U.formatDate(dates[0]) : "-";
+    const to = dates.length ? U.formatDate(dates[dates.length - 1]) : "-";
+    const waiting = Math.max(0, total - approved - unresolved - patient - followup);
+
+    return {
+      episodes: episodes,
+      rows: rows,
+      total: total,
+      submitted: submitted,
+      approved: approved,
+      received: received,
+      approvedReceivable: approvedReceivable,
+      pending: pending,
+      patientReceivable: patientReceivable,
+      followupReceivable: followupReceivable,
+      receivable: approvedReceivable + pending + patientReceivable + followupReceivable,
+      unresolved: unresolved,
+      waiting: waiting,
+      categories: categories,
+      payers: payers,
+      methods: methods,
+      claimCount: claimCount,
+      paymentCount: paymentCount,
+      range: dates.length ? (from === to ? from : from + " - " + to) : "Belum ada data"
+    };
+  }
+
+  function financeMetricCard(label, value, meta, icon, tone, primary, progress) {
+    const pct = progress === null || progress === undefined ? null : Math.max(0, Math.min(100, Number(progress)));
+    return '<article class="finance-kpi ' + (primary ? "primary " : "") + tone + '">' +
+      '<div class="finance-kpi-top"><span class="finance-kpi-label">' + U.escapeHtml(label) + '</span><span class="finance-kpi-icon">' + icon + '</span></div>' +
+      '<strong class="finance-kpi-value">' + value + '</strong>' +
+      '<div class="finance-kpi-meta"><span>' + meta + '</span>' + (pct === null ? "" : "<strong>" + Math.round(pct) + "%</strong>") + '</div>' +
+      (pct === null ? "" : '<div class="finance-kpi-track"><span style="width:' + pct + '%"></span></div>') +
+      '</article>';
+  }
+
+  function financeReportMeta(data) {
+    const items = [
+      { label: "Periode laporan", value: data.range, icon: "calendar" },
+      { label: "Cakupan data", value: data.episodes.length + " episode &middot; " + data.claimCount + " klaim", icon: "bed" },
+      { label: "Penerimaan tercatat", value: data.paymentCount + " transaksi", icon: "wallet" },
+      { label: "Sumber data", value: "Live dari browser", icon: "shield" }
+    ];
+    return '<div class="finance-meta">' + items.map(function (item) {
+      return '<div class="finance-meta-item"><span class="finance-meta-icon">' + U.icon(item.icon, 15) + '</span><div><span>' + U.escapeHtml(item.label) + '</span><strong>' + item.value + '</strong></div></div>';
+    }).join("") + '</div>';
+  }
+
+  function financeFlowRow(label, value, total, tone, icon, note) {
+    const pct = total ? U.percent(value, total) : 0;
+    const width = value > 0 ? Math.max(2, pct) : 0;
+    return '<div class="finance-flow-row"><div class="finance-flow-head"><span class="finance-flow-label"><span class="finance-flow-icon ' + tone + '">' + U.icon(icon, 14) + '</span>' + U.escapeHtml(label) + '</span><strong>' + U.currency(value) + '</strong></div>' +
+      '<div class="finance-flow-track"><span class="' + tone + '" style="width:' + width + '%"></span></div>' +
+      '<div class="finance-flow-sub">' + U.escapeHtml(note) + '</div></div>';
+  }
+
+  function financeFlowCard(data) {
+    return '<div class="card finance-card"><div class="card-head"><div><div class="card-title">Alur nilai klaim</div><div class="card-subtitle">Dari tagihan rumah sakit hingga dana yang masuk kas</div></div><span class="pill">' + U.icon("activity", 14) + "Live" + '</span></div>' +
+      '<div class="card-body">' +
+      '<div class="finance-flow">' +
+      financeFlowRow("Total tagihan", data.total, data.total, "blue", "receipt", data.episodes.length + " episode dalam laporan") +
+      financeFlowRow("Nilai diajukan", data.submitted, data.total, "violet", "filecheck", "Nilai yang diajukan ke penjamin") +
+      financeFlowRow("Disetujui penjamin", data.approved, data.total, "teal", "circleCheck", "Nilai yang telah disetujui penjamin") +
+      financeFlowRow("Dana diterima", data.received, data.total, "teal", "wallet", "Penerimaan aktual yang sudah tercatat") +
+      financeFlowRow("Piutang berjalan", data.receivable, data.total, "amber", "clock", "Disetujui belum dibayar + sisa tidak diakui") +
+      financeFlowRow("Menunggu klaim final", data.waiting, data.total, "slate", "alertTriangle", "Belum memiliki keputusan akhir") +
+      "</div>" +
+      '<div class="finance-flow-note">' + U.icon("info", 15) + '<span>Rumus saldo: total tagihan ' + U.currency(data.total) + " - disetujui " + U.currency(data.approved) + " = " + U.currency(Math.max(0, data.total - data.approved)) + ".</span></div>" +
+      "</div></div>";
+  }
+
+  function financeCategoryCard(data) {
+    if (!data.categories.length) {
+      return '<div class="card finance-card"><div class="card-head"><div><div class="card-title">Komposisi biaya layanan</div><div class="card-subtitle">Berdasarkan kategori tindakan</div></div></div><div class="card-body">' + C.emptyState("receipt", "Belum ada biaya", "Tambahkan item layanan pada episode untuk melihat komposisi biaya.") + "</div></div>";
+    }
+    const segments = data.categories.map(function (item, index) {
+      return { label: item.label, value: item.value, color: FINANCE_COLORS[index % FINANCE_COLORS.length] };
+    });
+    return '<div class="card finance-card"><div class="card-head"><div><div class="card-title">Komposisi biaya layanan</div><div class="card-subtitle">Berdasarkan kategori tindakan</div></div><span class="pill">' + data.categories.length + " kategori" + '</span></div>' +
+      '<div class="card-body"><div class="finance-donut-wrap">' + C.donut(segments, "Total tagihan", U.currencyShort(data.total)) +
+      '<div class="finance-category-list">' + data.categories.map(function (item, index) {
+        const color = FINANCE_COLORS[index % FINANCE_COLORS.length];
+        const pct = data.total ? U.percent(item.value, data.total) : 0;
+        return '<div class="finance-category-row"><span class="finance-color" style="background:' + color + '"></span><span class="finance-category-name">' + U.escapeHtml(item.label) + '</span><strong>' + U.currency(item.value) + '</strong><span class="finance-category-pct">' + Math.round(pct) + "%</span></div>";
+      }).join("") + "</div></div></div></div>";
+  }
+
+  function financeEpisodeTable(data) {
+    return '<div class="card finance-card"><div class="card-head"><div><div class="card-title">Rincian keuangan per episode</div><div class="card-subtitle">Konsolidasi tagihan, persetujuan, penerimaan, dan piutang</div></div><span class="pill">' + U.icon("list", 14) + data.rows.length + " episode" + '</span></div>' +
+      '<div class="table-wrap"><table class="data-table finance-table"><thead><tr><th>Episode / Pasien</th><th>Tanggal</th><th>Penjamin</th><th>Total tagihan</th><th>Disetujui</th><th>Diterima</th><th>Piutang</th><th>Status</th><th></th></tr></thead><tbody>' +
+      (data.rows.length ? data.rows.map(function (row) {
+        const episode = row.episode;
+        const settlement = row.settlement;
+        const payers = (episode.guarantors || []).map(function (guarantor) {
+          const payer = Store.payerById(guarantor.payerId);
+          return U.badge(payer ? payer.short : guarantor.payerId, payer ? payer.tone : "slate", false);
+        }).join(" ");
+        const episodePending = U.sum((episode.claims || []).filter(function (claim) { return Store.isClaimFinal(claim); }), function (claim) {
+          return Math.max(Number(claim.pendingAmount || 0), Math.max(0, Number(claim.submittedAmount || 0) - Number(claim.approvedAmount || 0)));
+        });
+        const receivable = settlement.totalReceivable + episodePending;
+        return '<tr><td><div class="finance-patient">' + C.avatar(episode.patient.name, "sm") + '<div><strong>' + U.escapeHtml(episode.patient.name) + '</strong><span>' + U.escapeHtml(episode.id + " · " + episode.patient.rm) + "</span></div></div></td>" +
+          '<td class="nowrap">' + U.escapeHtml(U.formatDate(episode.admission.date)) + "</td>" +
+          "<td>" + payers + "</td>" +
+          '<td class="strong nowrap">' + U.currency(settlement.total) + "</td>" +
+          '<td class="nowrap">' + U.currency(settlement.approved) + "</td>" +
+          '<td class="nowrap" style="color:var(--teal-700);font-weight:700">' + U.currency(row.received) + "</td>" +
+          '<td class="nowrap ' + (receivable > 0 ? "finance-outstanding" : "muted") + '">' + U.currency(receivable) + "</td>" +
+          "<td>" + U.badge(row.status.label, row.status.tone) + "</td>" +
+          '<td class="actions"><button class="btn btn-sm" data-action="select-episode-go" data-episode="' + episode.id + '" data-route="billing">Buka</button></td></tr>';
+      }).join("") : '<tr><td colspan="9">' + C.emptyState("receipt", "Belum ada episode", "Laporan akan terisi setelah episode dan biaya layanan dibuat.") + "</td></tr>") +
+      "</tbody>" +
+      (data.rows.length ? '<tfoot><tr><td colspan="3">Total konsolidasi</td><td>' + U.currency(data.total) + "</td><td>" + U.currency(data.approved) + "</td><td>" + U.currency(data.received) + "</td><td>" + U.currency(data.receivable) + '</td><td colspan="2"></td></tr></tfoot>' : "") +
+      "</table></div></div>";
+  }
+
+  function financeReconciliationCard(data) {
+    const rows = [
+      { label: "Piutang penjamin", value: data.approvedReceivable + data.pending, note: "Disetujui " + U.currency(data.approvedReceivable) + " + sisa tidak diakui " + U.currency(data.pending), icon: "wallet", tone: "amber" },
+      { label: "Menunggu klaim final", value: data.waiting, note: "Belum memiliki keputusan akhir", icon: "clock", tone: "blue" },
+      { label: "Belum terselesaikan", value: data.unresolved, note: "Selisih belum diputuskan", icon: "alertTriangle", tone: "violet" },
+      { label: "Tanggungan pasien", value: data.patientReceivable, note: "Keputusan eksplisit di kasir", icon: "users", tone: "teal" },
+      { label: "Tagihan susulan", value: data.followupReceivable, note: "Ditagihkan kembali ke penjamin", icon: "building", tone: "slate" }
+    ];
+    return '<div class="card finance-card"><div class="card-head"><div><div class="card-title">Status rekonsiliasi</div><div class="card-subtitle">Posisi saldo lintas episode</div></div>' + U.icon("shield", 18) + '</div>' +
+      '<div class="card-body finance-recon-list">' + rows.map(function (row) {
+        return '<div class="finance-recon-row"><span class="finance-recon-icon ' + row.tone + '">' + U.icon(row.icon, 15) + '</span><div class="finance-recon-copy"><strong>' + U.escapeHtml(row.label) + '</strong><span>' + U.escapeHtml(row.note) + '</span></div><strong class="finance-recon-value">' + U.currency(row.value) + "</strong></div>";
+      }).join("") + "</div></div>";
+  }
+
+  function financeMethodCard(data) {
+    const body = data.methods.length ? '<div class="finance-method-list">' + data.methods.map(function (method) {
+      const pct = data.received ? U.percent(method.value, data.received) : 0;
+      return '<div class="finance-method-row"><div class="finance-method-head"><span>' + U.icon("creditCard", 14) + U.escapeHtml(method.label) + '</span><strong>' + U.currency(method.value) + '</strong></div><div class="finance-method-track"><span style="width:' + Math.max(method.value > 0 ? 2 : 0, pct) + '%"></span></div></div>';
+    }).join("") + "</div>" : '<div class="finance-mini-empty">' + U.icon("wallet", 20) + '<div><strong>Belum ada penerimaan</strong><span>Transaksi kasir akan tampil di sini setelah dana diterima.</span></div></div>';
+    return '<div class="card finance-card"><div class="card-head"><div><div class="card-title">Penerimaan per metode</div><div class="card-subtitle">Distribusi dana aktual</div></div><span class="pill">' + U.currency(data.received) + '</span></div><div class="card-body">' + body + "</div></div>";
+  }
+
   Pages.dashboard = function () {
-    const episode = Store.getSelectedEpisode();
+    const data = financeReportData();
+    const approvedRate = data.total ? U.percent(data.approved, data.total) : 0;
+    const collectionRate = data.total ? U.percent(data.received, data.total) : 0;
+    const receivableRate = data.total ? U.percent(data.receivable, data.total) : 0;
     return C.pageHeader(
-      "Dashboard operasional",
-      "Pantau episode CoB, alokasi penjamin, dan pekerjaan yang perlu ditindaklanjuti.",
-      '<button class="btn" data-action="guide">' + U.icon("help", 15) + 'Panduan alur</button><button class="btn btn-primary" data-action="navigate" data-route="registration">' + U.icon("plus", 15) + "Episode baru</button>",
-      "Ringkasan hari ini · " + U.formatDateLong(new Date())
+      "Laporan keuangan",
+      "Konsolidasi tagihan, persetujuan penjamin, penerimaan kas, piutang, dan saldo yang belum final.",
+      '<button class="btn" data-action="export-finance">' + U.icon("download", 15) + 'Ekspor CSV</button><button class="btn" data-action="guide">' + U.icon("help", 15) + "Panduan laporan</button>",
+      "Laporan konsolidasi · " + U.formatDateLong(new Date())
     ) +
-      kpiCards() +
-      '<div class="dashboard-grid">' + dashboardSpotlight(episode) + allocationCard(episode) + "</div>" +
-      '<div class="dashboard-grid" style="grid-template-columns:minmax(0,1fr) minmax(300px,.45fr)">' +
-      '<div class="side-stack">' + episodeQueue() + recentAudit() + "</div>" +
-      taskList(episode) +
-      "</div>";
+      financeReportMeta(data) +
+      '<div class="finance-kpi-grid">' +
+      financeMetricCard("Total tagihan", U.currency(data.total), data.episodes.length + " episode &middot; " + data.claimCount + " klaim", U.icon("receipt", 18), "blue", true, null) +
+      financeMetricCard("Nilai disetujui", U.currency(data.approved), "Dari total tagihan berjalan", U.icon("circleCheck", 18), "teal", false, approvedRate) +
+      financeMetricCard("Dana diterima", U.currency(data.received), "Penerimaan aktual tercatat", U.icon("wallet", 18), "teal", false, collectionRate) +
+      financeMetricCard("Saldo belum selesai", U.currency(data.receivable), "Termasuk pending " + U.currency(data.pending), U.icon("clock", 18), "amber", false, receivableRate) +
+      "</div>" +
+      '<div class="finance-report-grid">' + financeFlowCard(data) + financeCategoryCard(data) + "</div>" +
+      '<div class="finance-report-grid finance-report-grid-wide">' + financeEpisodeTable(data) + '<aside class="side-stack">' + financeReconciliationCard(data) + financeMethodCard(data) + "</aside></div>";
   };
 
   function optionPayers(selected) {
@@ -289,6 +529,12 @@
     }).join("");
   }
 
+  function optionSchemes(selected) {
+    return (window.SIMRS_CONST.COORDINATION_SCHEMES || []).map(function (scheme) {
+      return '<option value="' + scheme.value + '" ' + (selected === scheme.value ? "selected" : "") + ">" + U.escapeHtml(scheme.label) + "</option>";
+    }).join("");
+  }
+
   Pages.registration = function () {
     const today = U.todayISO();
     return C.pageHeader(
@@ -300,7 +546,8 @@
       '<div class="preset-grid">' +
       '<button class="preset-card" data-action="registration-preset" data-preset="jr-bpjs"><span class="preset-icon">' + U.icon("route", 16) + '</span><span><strong>CoB Jasa Raharja → BPJS</strong><span>Paket 40 jt · JR first · BPJS second · COB C</span></span></button>' +
       '<button class="preset-card" data-action="registration-preset" data-preset="single-bpjs"><span class="preset-icon">' + U.icon("shield", 16) + '</span><span><strong>Single BPJS</strong><span>Paket 10 jt · alur lama tanpa panel CoB</span></span></button>' +
-      '<button class="preset-card" data-action="registration-preset" data-preset="bpjs-private"><span class="preset-icon">' + U.icon("users", 16) + '</span><span><strong>CoB BPJS → Asuransi</strong><span>Paket 40 jt · dua penjamin fleksibel</span></span></button>' +
+      '<button class="preset-card" data-action="registration-preset" data-preset="bpjs-private"><span class="preset-icon">' + U.icon("users", 16) + '</span><span><strong>KAPJ BPJS + Asuransi</strong><span>Paket 40 jt · BPJS first · asuransi tambahan</span></span></button>' +
+      '<button class="preset-card" data-action="registration-preset" data-preset="private-primary"><span class="preset-icon">' + U.icon("building", 16) + '</span><span><strong>Asuransi Mandiri</strong><span>Asuransi sebagai penjamin utama sesuai polis</span></span></button>' +
       "</div>" +
       '<div class="registration-layout">' +
       '<form class="card" id="registration-form" data-form="create-episode" autocomplete="off"><div class="card-body">' +
@@ -327,6 +574,11 @@
       '<div class="form-group"><label class="field-label" for="reg-icd">ICD-10 awal</label><input class="input" id="reg-icd" name="icd10" value="T14.9"></div>' +
       "</div></div>" +
       '<div class="form-section"><div class="form-section-title"><span class="step-no">3</span>Penjamin & CoB</div>' +
+      '<div class="form-grid three mb-3">' +
+      '<div class="form-group span-2"><label class="field-label" for="reg-scheme">Mekanisme koordinasi penjamin</label><select class="select" id="reg-scheme" name="coordinationScheme">' + optionSchemes("jasa_raharja") + '</select><span class="field-help">Urutan penjamin tidak dibuat permanen. Pilih skema sesuai jenis perlindungan, penyebab pelayanan, polis, dan perjanjian kerja sama.</span></div>' +
+      '<div class="form-group"><label class="field-label" for="reg-jkn-tariff">Tarif JKN (dasar KAPJ)</label><input class="input" id="reg-jkn-tariff" name="jknTariff" type="number" min="0" step="1000" value="20000000"><span class="field-help">Dipakai untuk skema KAPJ: BPJS 75%, asuransi maks 175%, tagihan RS maks 250% tarif JKN.</span></div>' +
+      "</div>" +
+      '<div class="alert alert-blue mb-3" id="reg-scheme-note">' + U.icon("info", 18) + '<div><strong>Penjamin pertama bisa berbeda</strong><span class="text-sm">Jasa Raharja menjadi penjamin pertama pada kecelakaan lalu lintas; asuransi swasta dapat menjadi penjamin utama sesuai polis; BPJS tetap menjadi penjamin pertama pada skema JKN/KAPJ. Urutan pada form ini mengikuti skema yang dipilih.</span></div></div>' +
       '<div class="check-row mb-3"><input type="checkbox" id="reg-cob" name="cobEnabled" checked><label for="reg-cob">Aktifkan Multiple Penjamin / CoB<small>Data penjamin pertama dan kedua diisi dalam satu episode. Tarif awal mengikuti penjamin pertama.</small></label></div>' +
       '<div class="payer-form-card"><div class="payer-form-head">' + C.payerLogo("jr") + "<strong>Penjamin 1 — First Payor</strong><span>Wajib</span></div>" +
       '<div class="form-grid three">' +
@@ -361,6 +613,7 @@
       '<aside class="sticky-side side-stack">' +
       '<div class="card"><div class="card-head"><div><div class="card-title">Ringkasan pendaftaran</div><div class="card-subtitle">Validasi sebelum menyimpan</div></div>' + U.icon("clipboard", 18) + "</div><div class=\"card-body\"><div class=\"summary-list\">" +
       '<div class="summary-row"><span>Episode</span><strong>Baru · rawat inap</strong></div>' +
+      '<div class="summary-row"><span>Mekanisme</span><strong id="reg-summary-scheme">Jasa Raharja → BPJS</strong></div>' +
       '<div class="summary-row"><span>Penjamin pertama</span><strong>Wajib · menentukan tarif</strong></div>' +
       '<div class="summary-row"><span>Penjamin kedua</span><strong>CoB / opsional</strong></div>' +
       '<div class="summary-row"><span>Kuitansi penjamin</span><strong>Dibentuk setelah verifikasi</strong></div>' +
@@ -472,7 +725,7 @@
     const isCovered = receipt.type === "covered";
     const isRejected = receipt.type === "rejected";
     const cls = isCovered ? "covered" : isRejected ? "rejected" : "bpjs";
-    return '<div class="receipt ' + cls + '"><div class="receipt-head"><strong>' + U.escapeHtml(receipt.label) + '</strong><span class="audit-id">' + U.escapeHtml(receipt.id) + "</span></div><div class=\"receipt-body\"><div class=\"receipt-title\">" + U.escapeHtml(receipt.title || (isCovered ? "Rincian dijamin penjamin" : isRejected ? "Rincian tidak dijamin penjamin" : "Kuitansi klaim")) + '</div><div class="receipt-sub">' + U.escapeHtml(receipt.subtitle || "") + '</div><div class="receipt-amount">' + U.currency(receipt.amount) + '</div><div class="receipt-note">' + U.escapeHtml(receipt.note || "Kuitansi tagihan, bukan bukti penerimaan kas.") + '</div></div></div>';
+    return '<div class="receipt ' + cls + '"><div class="receipt-head"><strong>' + U.escapeHtml(receipt.label) + '</strong><span class="audit-id">' + U.escapeHtml(receipt.id) + "</span></div><div class=\"receipt-body\"><div class=\"receipt-title\">" + U.escapeHtml(receipt.title || (isCovered ? "Rincian dijamin penjamin" : isRejected ? "Rincian tidak dijamin penjamin" : "Kuitansi klaim")) + '</div><div class="receipt-sub">' + U.escapeHtml(receipt.subtitle || "") + '</div><div class="receipt-amount">' + U.currency(receipt.amount) + '</div><div class="receipt-note">' + U.escapeHtml(receipt.note || "Kuitansi tagihan, bukan bukti penerimaan kas.") + '</div><div class="receipt-actions"><button type="button" class="btn btn-sm btn-soft" data-action="print-receipt" data-receipt="' + U.escapeAttr(receipt.id) + '">' + U.icon("print", 14) + "Cetak kuitansi</button></div></div></div>";
   }
 
   function receiptsPanel(episode) {
@@ -488,6 +741,8 @@
   function codingPanel(episode) {
     const canCode = Store.canDo("save_coding");
     const gate = Store.codingGate(episode);
+    const scheme = Store.coordinationScheme(episode);
+    const isKapj = Boolean(scheme && scheme.kapj);
     const verified = episode.coding.status === "verified";
     const locked = gate.required && gate.enforced && !gate.canVerify && !verified;
     const fieldsDisabled = verified || locked;
@@ -496,14 +751,15 @@
     const subtitle = gate.required && gate.claim && gate.claim.order > 1 ? "Divalidasi setelah hasil penjamin pertama dan dua kuitansi" : "ICD-10, ICD-9, dan validasi koder";
     const statusText = verified ? "Tervalidasi" : locked ? "Menunggu tahap sebelumnya" : gate.required && !gate.enforced ? "Opsional" : "Pending";
     const statusTone = verified ? "teal" : locked ? "slate" : gate.required && !gate.enforced ? "blue" : "amber";
+    const firstBpjs = gate.required && gate.claim && Number(gate.claim.order) === 1;
     const notice = verified ?
-      '<div class="alert alert-teal mb-3">' + U.icon("circleCheck", 18) + "<div><strong>Koding BPJS terkunci</strong><span class=\"text-sm\">" + U.escapeHtml(verifier ? verifier.name : "Koder") + " A��� " + U.formatDateTime(episode.coding.verifiedAt) + "</span></div></div>" :
+      '<div class="alert alert-teal mb-3">' + U.icon("circleCheck", 18) + "<div><strong>Koding BPJS terkunci</strong><span class=\"text-sm\">" + U.escapeHtml(verifier ? verifier.name : "Koder") + " A� " + U.formatDateTime(episode.coding.verifiedAt) + "</span></div></div>" :
       locked ?
-        '<div class="alert alert-amber mb-3">' + U.icon("lock", 18) + "<div><strong>Koding BPJS belum dapat dimulai</strong><span class=\"text-sm\">" + (gate.previousFinal ? "Dua kuitansi penjamin pertama belum terbentuk. Selesaikan verifikasi dan pembentukan kuitansi terlebih dahulu." : "Klaim penjamin pertama harus final terlebih dahulu. Koding BPJS dilakukan setelah hasil JR dan dua kuitansi tersedia.") + "</span></div></div>" :
+        '<div class="alert alert-amber mb-3">' + U.icon("lock", 18) + "<div><strong>Koding BPJS belum dapat dimulai</strong><span class=\"text-sm\">" + (gate.previousFinal ? "Dua kuitansi penjamin pertama belum terbentuk. Selesaikan verifikasi dan pembentukan kuitansi terlebih dahulu." : "Klaim penjamin pertama harus final terlebih dahulu. Koding BPJS dilakukan setelah hasil penjamin pertama dan dua kuitansi tersedia.") + "</span></div></div>" :
         gate.required && !gate.enforced ?
           '<div class="alert alert-blue mb-3">' + U.icon("info", 18) + "<div><strong>Koding BPJS opsional</strong><span class=\"text-sm\">Admin menonaktifkan kewajiban koding sebelum klaim BPJS. Coder tetap dapat menyimpan koding, tetapi klaim BPJS tidak diblokir oleh status koding.</span></div></div>" :
           gate.required && gate.canVerify ?
-            '<div class="alert alert-blue mb-3">' + U.icon("info", 18) + "<div><strong>Koding BPJS siap divalidasi</strong><span class=\"text-sm\">Klaim penjamin pertama sudah final dan dua kuitansi telah terbentuk. Coder dapat mengunci koding untuk tahap BPJS.</span></div></div>" :
+            '<div class="alert alert-blue mb-3">' + U.icon("info", 18) + "<div><strong>Koding BPJS siap divalidasi</strong><span class=\"text-sm\">" + (firstBpjs ? (isKapj ? "KAPJ: BPJS adalah penjamin pertama. Validasi koding sebelum klaim BPJS diajukan; asuransi tambahan memproses selisih setelahnya." : "BPJS adalah penjamin pertama pada episode ini. Validasi koding sebelum klaim BPJS diajukan.") : "Klaim penjamin pertama sudah final dan dua kuitansi telah terbentuk. Coder dapat mengunci koding untuk tahap BPJS.") + "</span></div></div>" :
             "";
     const hint = verified ? "" : locked ?
       (gate.previousFinal ? "Menunggu dua kuitansi penjamin pertama." : "Menunggu klaim penjamin pertama final.") :
@@ -528,6 +784,8 @@
     const claim2 = Store.getClaim(episode, 2);
     const payer1 = Store.getPayerForOrder(episode, 1);
     const payer2 = Store.getPayerForOrder(episode, 2);
+    const scheme = Store.coordinationScheme(episode);
+    const isKapj = Boolean(scheme && scheme.kapj);
     const codingGate = Store.codingGate(episode);
     const codingDone = codingGate.ready;
     const codingTone = !codingGate.required || (!codingDone && !codingGate.enforced) ? "alert-blue" : codingDone ? "alert-teal" : "alert-amber";
@@ -561,13 +819,15 @@
       "</tbody></table></div>" +
       '<div class="table-footer"><div class="total"><span>Total biaya RS</span><strong>' + U.currency(settlement.total) + '</strong></div><button class="btn btn-sm" data-action="navigate" data-route="inpatient">Lihat rincian asal</button></div></div>' +
       receiptsPanel(episode) +
+      C.documentBreakdown(episode) +
       "</div>" +
       '<aside class="side-stack">' +
       '<div class="card"><div class="card-head"><div><div class="card-title">Alur klaim</div><div class="card-subtitle">Urutan penjamin pada episode</div></div>' + U.badge(hasSecond ? "CoB" : "Single", hasSecond ? "teal" : "slate") + "</div><div class=\"card-body\"><div class=\"claim-workflow\">" +
       claimStepRow(episode, 1, claim1, payer1) +
       (hasSecond ? claimStepRow(episode, 2, claim2, payer2) : "") +
-      "</div>" + (hasSecond ? '<div class="alert alert-blue mt-3">' + U.icon("route", 18) + "<div><strong>Urutan wajib</strong><span class=\"text-sm\">Klaim penjamin 2 baru dapat diproses setelah penjamin 1 final. BPJS menerima sisa item yang eligible, bukan total awal.</span></div></div>" : "") + "</div></div>" +
+      "</div>" + (hasSecond ? '<div class="alert ' + (isKapj ? "alert-teal" : "alert-blue") + ' mt-3">' + U.icon("route", 18) + "<div><strong>" + (isKapj ? "Alur KAPJ" : "Urutan wajib") + '</strong><span class="text-sm">' + (isKapj ? "BPJS menjadi penjamin pertama sebesar 75% tarif JKN. Asuransi tambahan menanggung selisih biaya setelahnya sesuai polis, bukan mengulang seluruh tagihan." : "Klaim penjamin 2 baru dapat diproses setelah penjamin 1 final. BPJS menerima sisa item yang eligible, bukan total awal.") + "</span></div></div>" : "") + "</div></div>" +
       codingPanel(episode) +
+      C.coordinationSchemeCard(episode) +
       '<div class="card"><div class="card-head"><div><div class="card-title">Ringkasan CoB</div><div class="card-subtitle">Rumus yang dipakai sistem</div></div>' + U.icon("activity", 17) + '</div><div class="card-body"><div class="summary-list">' +
       '<div class="summary-row"><span>Total biaya RS</span><strong>' + U.currency(settlement.total) + "</strong></div>" +
       '<div class="summary-row"><span>Disetujui penjamin 1</span><strong>' + U.currency(claim1 && Store.isClaimFinal(claim1) ? claim1.approvedAmount : 0) + "</strong></div>" +

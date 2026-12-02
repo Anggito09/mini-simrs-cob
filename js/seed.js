@@ -160,7 +160,7 @@
   };
 
   const NAV = [
-    { route: "dashboard", label: "Dashboard", icon: "dashboard", group: "Operasional", roles: ["admin", "pendaftaran", "dokter", "coder", "kasir", "verifikator"] },
+    { route: "dashboard", label: "Laporan Keuangan", icon: "coin", group: "Operasional", roles: ["admin", "pendaftaran", "dokter", "coder", "kasir", "verifikator"] },
     { route: "registration", label: "Pendaftaran", icon: "userplus", group: "Operasional", roles: ["admin", "pendaftaran"] },
     { route: "inpatient", label: "Rawat Inap", icon: "bed", group: "Operasional", roles: ["admin", "pendaftaran", "dokter", "coder", "kasir", "verifikator"] },
     { route: "billing", label: "Billing & Koding", icon: "receipt", group: "Klaim & Keuangan", roles: ["admin", "dokter", "coder", "verifikator", "kasir"] },
@@ -175,6 +175,84 @@
     { value: "B", label: "COB B — BPJS First Payor", help: "BPJS diproses lebih dahulu, lalu sisa dapat diajukan ke penjamin lain." },
     { value: "C", label: "COB C — BPJS Second Payor", help: "Penjamin lain lebih dahulu, BPJS menerima sisa item yang eligible." }
   ];
+
+  const COORDINATION_SCHEMES = [
+    {
+      value: "jkn",
+      label: "JKN Reguler",
+      short: "JKN",
+      kapj: false,
+      regulation: "Aturan Program JKN — BPJS Kesehatan",
+      summary: "BPJS Kesehatan menjadi penjamin utama sesuai hak kelas perawatan dan tarif program JKN.",
+      priority: [
+        { payerKind: "bpjs", role: "primary", label: "BPJS Kesehatan" }
+      ]
+    },
+    {
+      value: "kapj",
+      label: "KAPJ — JKN + Asuransi Tambahan",
+      short: "KAPJ",
+      kapj: true,
+      regulation: "KMK HK.01.07/MENKES/1117/2025",
+      summary: "BPJS Kesehatan menjadi penjamin pertama sebesar 75% tarif JKN. Asuransi kesehatan tambahan menanggung selisih biaya dengan batas 175% tarif JKN dan total tagihan RS paling banyak 250% tarif JKN.",
+      priority: [
+        { payerKind: "bpjs", role: "primary", label: "BPJS Kesehatan" },
+        { payerKind: "asuransi", role: "supplementary", label: "Asuransi Kesehatan Tambahan" }
+      ]
+    },
+    {
+      value: "private",
+      label: "Asuransi Swasta Mandiri",
+      short: "Asuransi Mandiri",
+      kapj: false,
+      regulation: "Polis dan perjanjian kerja sama asuransi",
+      summary: "Asuransi swasta menjadi penjamin utama sesuai manfaat, limit, dan ketentuan polis. BPJS tidak otomatis menjadi penjamin kedua hanya karena peserta masih aktif JKN.",
+      priority: [
+        { payerKind: "asuransi", role: "primary", label: "Asuransi Swasta" }
+      ]
+    },
+    {
+      value: "jasa_raharja",
+      label: "Jasa Raharja → BPJS",
+      short: "JR → BPJS",
+      kapj: false,
+      regulation: "PMK 141/PMK.02/2018",
+      summary: "Jasa Raharja menjadi penjamin pertama untuk kecelakaan lalu lintas. Sisa biaya yang tidak dijamin dan memenuhi ketentuan dapat diajukan ke BPJS Kesehatan.",
+      priority: [
+        { payerKind: "jasa_raharja", role: "primary", label: "Jasa Raharja" },
+        { payerKind: "bpjs", role: "secondary", label: "BPJS Kesehatan" }
+      ]
+    },
+    {
+      value: "jkk",
+      label: "Kecelakaan Kerja — JKK",
+      short: "JKK",
+      kapj: false,
+      regulation: "Program JKK — BPJS Ketenagakerjaan",
+      summary: "Kasus kecelakaan kerja yang memenuhi ketentuan program JKK menjadi tanggungan BPJS Ketenagakerjaan sesuai skema JKK.",
+      priority: [
+        { payerKind: "jkk", role: "primary", label: "BPJS Ketenagakerjaan (JKK)" }
+      ]
+    },
+    {
+      value: "self",
+      label: "Umum / Pasien",
+      short: "Umum",
+      kapj: false,
+      regulation: "Tarif rumah sakit",
+      summary: "Tidak ada penjamin yang menanggung penuh. Pasien menjadi penanggung biaya sesuai tarif rumah sakit.",
+      priority: [
+        { payerKind: "patient", role: "primary", label: "Pasien / Umum" }
+      ]
+    }
+  ];
+
+  const KAPJ_RULES = {
+    bpjsShare: 0.75,
+    maxInsuranceShare: 1.75,
+    maxHospitalBill: 2.5,
+    defaultJknTariff: 20000000
+  };
 
   const ITEM_40 = [
     { code: "AKM-VIP", name: "Akomodasi Rawat Inap VIP", category: "Akomodasi", unit: "Kamar/hari", qty: 5, unitPrice: 1600000, suggestedPrimary: true, date: "2026-11-26" },
@@ -297,7 +375,10 @@
       },
       status: "active",
       cobStatus: "cob_active",
+      coordinationScheme: "jasa_raharja",
+      regulationRef: "PMK 141/PMK.02/2018",
       tariffSource: "Jasa Raharja",
+      jknTariff: 20000000,
       guarantors: [
         {
           order: 1,
@@ -387,7 +468,10 @@
       },
       status: "active",
       cobStatus: "single",
+      coordinationScheme: "jkn",
+      regulationRef: "Aturan Program JKN — BPJS Kesehatan",
       tariffSource: "BPJS Kesehatan",
+      jknTariff: 10000000,
       guarantors: [
         {
           order: 1,
@@ -431,6 +515,99 @@
       closedAt: null
     };
 
+    const ep3 = {
+      id: "EP-2026-0003",
+      regNo: "REG-2026-1103",
+      patient: {
+        name: "Rina Wijaya",
+        rm: "RM-2026-1044",
+        nik: "3273014207940003",
+        gender: "Perempuan",
+        birthDate: "1994-07-02",
+        phone: "0815-7788-9900",
+        address: "Jl. Dago No. 51, Bandung",
+        bloodType: "B"
+      },
+      admission: {
+        date: "2026-11-30",
+        time: "11:15",
+        ward: "Rawat Inap Melati",
+        room: "VIP-205",
+        class: "VIP",
+        doctor: "dr. Andi Pratama, Sp.PD",
+        diagnosis: "Pasca operasi elektif dengan komplikasi",
+        icd10: "T81.4",
+        procedure: "Perawatan luka operasi",
+        icd9: "86.59"
+      },
+      status: "active",
+      cobStatus: "cob_active",
+      coordinationScheme: "kapj",
+      regulationRef: "KMK HK.01.07/MENKES/1117/2025",
+      tariffSource: "BPJS Kesehatan",
+      jknTariff: 20000000,
+      guarantors: [
+        {
+          order: 1,
+          payerId: "bpjs",
+          role: "first",
+          cardNo: "0005556667770",
+          policyNo: "0005556667770",
+          useCard: "Kartu BPJS",
+          tariffGroup: "Tarif JKN — Kelas VIP",
+          payerCategory: "Badan Penyelenggara Jaminan Sosial",
+          cobType: "B",
+          validFrom: "2026-01-01",
+          validTo: "2027-12-31",
+          status: "validated",
+          effectiveAt: "2026-11-30T11:15:00+07:00",
+          notes: "KAPJ — BPJS Kesehatan sebagai penjamin pertama sebesar 75% tarif JKN."
+        },
+        {
+          order: 2,
+          payerId: "private",
+          role: "supplementary",
+          cardNo: "ASB-2026-00421",
+          policyNo: "POL-ASB-99821",
+          useCard: "Kartu Asuransi",
+          tariffGroup: "Tarif Asuransi Tambahan — VIP",
+          payerCategory: "Asuransi Kesehatan Tambahan",
+          cobType: "B",
+          validFrom: "2026-01-01",
+          validTo: "2027-12-31",
+          status: "validated",
+          effectiveAt: "2026-11-30T11:15:00+07:00",
+          notes: "KAPJ — asuransi tambahan menanggung selisih biaya sesuai polis dan batas 175% tarif JKN."
+        }
+      ],
+      items: buildItems(ITEM_40, "ITM-EP3"),
+      coding: {
+        status: "pending",
+        icd10: "T81.4",
+        icd9: "86.59",
+        notes: "KAPJ: koding JKN diperlukan sebelum klaim BPJS. Asuransi tambahan mengikuti polis.",
+        verifiedBy: null,
+        verifiedAt: null
+      },
+      claims: [
+        buildClaim("CLM-2026-0003-1", 1, "bpjs", "bpjs"),
+        buildClaim("CLM-2026-0003-2", 2, "private", "other")
+      ],
+      receipts: [],
+      payments: [],
+      settlement: {
+        status: "open",
+        reason: "",
+        notes: "",
+        decidedBy: null,
+        decidedAt: null,
+        targetPayerId: null
+      },
+      createdAt: "2026-11-30T11:15:00+07:00",
+      createdBy: "pendaftaran",
+      closedAt: null
+    };
+
     return {
       version: 1,
       session: { userId: null },
@@ -441,7 +618,7 @@
         showDemoHints: true,
         autoSelectCobBpjs: true
       },
-      episodes: [ep1, ep2],
+      episodes: [ep1, ep2, ep3],
       audit: [
         buildAudit(
           "AUD-00001",
@@ -490,16 +667,40 @@
           ep2.id,
           { total: 0 },
           { total: 10000000, items: 5 }
+        ),
+        buildAudit(
+          "AUD-00005",
+          "2026-11-30T11:15:00+07:00",
+          "pendaftaran",
+          "pendaftaran",
+          "Pendaftaran",
+          "CREATE_EPISODE",
+          "Membuat episode KAPJ untuk Rina Wijaya: BPJS Kesehatan penjamin pertama dan asuransi tambahan penjamin selisih sesuai KMK 1117/2025.",
+          ep3.id,
+          null,
+          { total: 0, penjamin: 2, tariffSource: "BPJS Kesehatan", scheme: "kapj", jknTariff: 20000000 }
+        ),
+        buildAudit(
+          "AUD-00006",
+          "2026-11-30T11:45:00+07:00",
+          "dokter",
+          "dokter",
+          "Pelayanan",
+          "ADD_SERVICE_BATCH",
+          "Menambahkan 8 item pelayanan rawat inap. Total biaya episode menjadi Rp40.000.000.",
+          ep3.id,
+          { total: 0 },
+          { total: 40000000, items: 8 }
         )
       ],
       sequences: {
-        episode: 3,
-        claim: 3,
+        episode: 4,
+        claim: 5,
         receipt: 1,
         payment: 1,
-        item: 9,
-        audit: 5,
-        registration: 1103
+        item: 25,
+        audit: 7,
+        registration: 1104
       },
       meta: {
         seededAt: "2026-12-01T08:00:00+07:00",
@@ -514,6 +715,8 @@
     ROLE_META: ROLE_META,
     NAV: NAV,
     COB_TYPES: COB_TYPES,
+    COORDINATION_SCHEMES: COORDINATION_SCHEMES,
+    KAPJ_RULES: KAPJ_RULES,
     ITEM_40: ITEM_40,
     ITEM_10: ITEM_10
   };

@@ -86,20 +86,23 @@
   function workflowRows(episode, order, claim) {
     const payer = payerOf(episode, order);
     const isBpjs = payer && payer.kind === "bpjs";
+    const scheme = Store.coordinationScheme(episode);
+    const kapj = Store.kapjBreakdown(episode);
+    const isKapjSupplement = Boolean(kapj && !isBpjs && order > 1);
     const final = Store.isClaimFinal(claim);
     let rows = [];
     if (isBpjs) {
       rows = [
-        { title: "Validasi item eligible", desc: "Hanya item sisa yang belum dialokasikan", done: ["eligibility", "grouped", "submitted", "approved", "partial", "rejected"].indexOf(claim.status) !== -1, action: "open-bpjs-eligibility" },
-        { title: "Bundle & grouper", desc: "Susun bundle dan hasilkan kode INA-CBG", done: ["grouped", "submitted", "approved", "partial", "rejected"].indexOf(claim.status) !== -1, action: "open-bpjs-group" },
+        { title: "Validasi item eligible", desc: kapj ? "Referensi item episode untuk perhitungan KAPJ" : "Hanya item sisa yang belum dialokasikan", done: ["eligibility", "grouped", "submitted", "approved", "partial", "rejected"].indexOf(claim.status) !== -1, action: "open-bpjs-eligibility" },
+        { title: "Bundle & grouper", desc: kapj ? "BPJS dihitung 75% tarif JKN sesuai KAPJ" : "Susun bundle dan hasilkan kode INA-CBG", done: ["grouped", "submitted", "approved", "partial", "rejected"].indexOf(claim.status) !== -1, action: "open-bpjs-group" },
         { title: "Kirim e-Klaim", desc: "Simpan nomor klaim dan status kirim", done: ["submitted", "approved", "partial", "rejected"].indexOf(claim.status) !== -1, action: "submit-eklaim" },
-        { title: "Hasil persetujuan BPJS", desc: "Catat nilai disetujui dan pending", done: final, action: "open-bpjs-approval" }
+        { title: "Hasil persetujuan BPJS", desc: kapj ? "Catat 75% tarif JKN dan selisih asuransi" : "Catat nilai disetujui dan pending", done: final, action: "open-bpjs-approval" }
       ];
     } else {
       rows = [
         { title: "Ajukan klaim", desc: "Simpan nilai pengajuan dan referensi", done: claim.status !== "not_started", action: "open-submit-claim" },
-        { title: "Verifikasi & pemetaan item", desc: "Tandai item dijamin dan tidak dijamin", done: final, action: "open-verify-claim" },
-        { title: "Bentuk kuitansi", desc: "Kuitansi dijamin dan tidak dijamin", done: (episode.receipts || []).some(function (receipt) { return receipt.claimOrder === order; }), action: "" }
+        { title: isKapjSupplement ? "Verifikasi selisih KAPJ" : "Verifikasi & pemetaan item", desc: isKapjSupplement ? "Catat selisih biaya sesuai polis dan batas KAPJ" : "Tandai item dijamin dan tidak dijamin", done: final, action: "open-verify-claim" },
+        { title: "Bentuk kuitansi", desc: isKapjSupplement ? "Kuitansi penjamin selisih" : "Kuitansi dijamin dan tidak dijamin", done: (episode.receipts || []).some(function (receipt) { return receipt.claimOrder === order; }), action: "" }
       ];
     }
     return '<div class="claim-workflow">' + rows.map(function (row, index) {
@@ -121,6 +124,10 @@
   }
 
   function itemDecisionList(episode, claim, kind) {
+    const scheme = Store.coordinationScheme(episode);
+    if (kind === "other" && scheme && scheme.kapj && Number(claim.order) > 1) {
+      return '<div class="alert alert-teal">' + U.icon("route", 18) + "<div><strong>Verifikasi berbasis selisih KAPJ</strong><span class=\"text-sm\">Nilai yang diakui asuransi tambahan dihitung dari selisih biaya, bukan pemetaan ulang item. Total item episode tetap menjadi referensi yang sama.</span></div></div>";
+    }
     const items = (episode.items || []).filter(function (item) {
       if (kind === "bpjs") return claim.eligibilityItemIds.indexOf(item.id) !== -1;
       return claim.itemDecisions[item.id] === "covered";
@@ -137,14 +144,22 @@
     });
   }
 
+  function receiptPrintButton(receipt) {
+    return '<div class="receipt-actions"><button type="button" class="btn btn-sm btn-soft" data-action="print-receipt" data-receipt="' + U.escapeAttr(receipt.id) + '">' + U.icon("print", 14) + "Cetak kuitansi</button></div>";
+  }
+
   function claimReceiptsPanel(episode, order) {
     const receipts = receiptsForClaim(episode, order);
     if (!receipts.length) return "";
-    return '<div class="card"><div class="card-head"><div><div class="card-title">Kuitansi terbentuk</div><div class="card-subtitle">' + receipts.length + " dokumen tagihan · bukan bukti penerimaan kas</div></div>" + U.badge("Snapshot", "teal") + '</div><div class="card-body"><div class="receipt-grid">' + receipts.map(function (receipt) {
+    const scheme = Store.coordinationScheme(episode);
+    const isKapj = Boolean(scheme && scheme.kapj);
+    const firstPayer = Store.getPayerForOrder(episode, 1);
+    const secondPayer = Store.getPayerForOrder(episode, 2);
+    return '<div class="card"><div class="card-head"><div><div class="card-title">Kuitansi terbentuk</div><div class="card-subtitle">' + receipts.length + " dokumen tagihan A� bukan bukti penerimaan kas</div></div>" + U.badge("Snapshot", "teal") + '</div><div class="card-body"><div class="receipt-grid">' + receipts.map(function (receipt) {
       const covered = receipt.type === "covered" || receipt.type === "bpjs";
-      return '<div class="receipt ' + (covered ? (receipt.type === "bpjs" ? "bpjs" : "covered") : "rejected") + '"><div class="receipt-head"><strong>' + U.escapeHtml(receipt.label) + '</strong><span class="audit-id">' + U.escapeHtml(receipt.id) + '</span></div><div class="receipt-body"><div class="receipt-title">' + U.escapeHtml(receipt.title) + '</div><div class="receipt-sub">' + U.escapeHtml(receipt.subtitle) + '</div><div class="receipt-amount">' + U.currency(receipt.amount) + '</div><div class="receipt-note">' + U.escapeHtml(receipt.note) + '</div></div></div>';
+      return '<div class="receipt ' + (covered ? (receipt.type === "bpjs" ? "bpjs" : "covered") : "rejected") + '"><div class="receipt-head"><strong>' + U.escapeHtml(receipt.label) + '</strong><span class="audit-id">' + U.escapeHtml(receipt.id) + '</span></div><div class="receipt-body"><div class="receipt-title">' + U.escapeHtml(receipt.title) + '</div><div class="receipt-sub">' + U.escapeHtml(receipt.subtitle) + '</div><div class="receipt-amount">' + U.currency(receipt.amount) + '</div><div class="receipt-note">' + U.escapeHtml(receipt.note) + '</div>' + receiptPrintButton(receipt) + '</div></div>';
     }).join("") + "</div>" +
-      (order === 1 && Store.getGuarantor(episode, 2) ? '<div class="alert alert-amber mt-3">' + U.icon("alertTriangle", 18) + "<div><strong>Langkah berikutnya</strong><span class=\"text-sm\">Hasil JR dan dua kuitansi sudah terbentuk. Coder memvalidasi koding BPJS, lalu Verifikator memproses item sisa yang eligible di klaim penjamin kedua.</span></div></div><div class=\"mt-2 flex gap-1 flex-wrap\"><button class=\"btn btn-sm btn-primary\" data-action=\"navigate\" data-route=\"billing\">" + U.icon("clipboard", 14) + "Buka billing & koding</button><button class=\"btn btn-sm\" data-action=\"claim-tab\" data-order=\"2\">" + U.icon("arrowRight", 14) + "Buka klaim penjamin 2</button></div>" : "") +
+      (order === 1 && secondPayer ? '<div class="alert alert-amber mt-3">' + U.icon("alertTriangle", 18) + "<div><strong>Langkah berikutnya</strong><span class=\"text-sm\">" + (isKapj ? "Hasil BPJS dan dua kuitansi sudah terbentuk. Koding BPJS tetap divalidasi, lalu asuransi tambahan memproses selisih biaya KAPJ sesuai polis." : "Hasil " + U.escapeHtml(firstPayer ? firstPayer.name : "penjamin pertama") + " dan dua kuitansi sudah terbentuk. Coder memvalidasi koding BPJS, lalu Verifikator memproses item sisa yang eligible di klaim penjamin kedua.") + "</span></div></div><div class=\"mt-2 flex gap-1 flex-wrap\"><button class=\"btn btn-sm btn-primary\" data-action=\"navigate\" data-route=\"billing\">" + U.icon("clipboard", 14) + "Buka billing & koding</button><button class=\"btn btn-sm\" data-action=\"claim-tab\" data-order=\"2\">" + U.icon("arrowRight", 14) + "Buka klaim " + U.escapeHtml(secondPayer ? secondPayer.name : "penjamin 2") + "</button></div>" : "") +
       "</div></div>";
   }
 
@@ -153,12 +168,16 @@
     const payer = payerOf(episode, order);
     if (!claim) return "";
     const final = Store.isClaimFinal(claim);
-    const base = U.sum(Store.availableItemsForClaim(episode, order), function (item) { return item.net; });
+    const scheme = Store.coordinationScheme(episode);
+    const kapj = Store.kapjBreakdown(episode);
+    const isKapjSupplement = Boolean(kapj && order > 1);
+    const base = isKapjSupplement ? kapj.insuranceShare : U.sum(Store.availableItemsForClaim(episode, order), function (item) { return item.net; });
     return '<div class="claim-main">' +
       claimHeader(episode, order) +
       (order > 1 && !Store.isClaimFinal(claimOf(episode, order - 1)) ? previousClaimBlock(episode, order) : "") +
       '<div class="card"><div class="card-body">' + amountGrid(episode, order) + "</div></div>" +
-      '<div class="card"><div class="card-head"><div><div class="card-title">Tahapan klaim ' + U.escapeHtml(payer.name) + '</div><div class="card-subtitle">' + (order === 1 ? "First payor" : "Second payor") + " · dasar klaim " + U.currency(base) + '</div></div>' + U.badge(final ? "Final" : "Berjalan", final ? "teal" : "amber") + "</div><div class=\"card-body\">" + workflowRows(episode, order, claim) + "</div></div>" +
+      (isKapjSupplement ? '<div class="alert alert-teal mb-3">' + U.icon("route", 19) + "<div><strong>Penjamin selisih — KAPJ</strong><span class=\"text-sm\">Asuransi tambahan menanggung selisih biaya setelah pembayaran BPJS. Dasar selisih saat ini " + U.currency(base) + ", dengan batas " + U.currency(kapj.insuranceCap) + " (175% tarif JKN). Total tagihan RS maksimal " + U.currency(kapj.maxHospitalBill) + " (250% tarif JKN).</span></div></div>" : "") +
+      '<div class="card"><div class="card-head"><div><div class="card-title">Tahapan klaim ' + U.escapeHtml(payer.name) + '</div><div class="card-subtitle">' + (order === 1 ? "First payor" : (isKapjSupplement ? "Penjamin selisih — KAPJ" : "Second payor")) + " · dasar klaim " + U.currency(base) + '</div></div>' + U.badge(final ? "Final" : "Berjalan", final ? "teal" : "amber") + "</div><div class=\"card-body\">" + workflowRows(episode, order, claim) + "</div></div>" +
       (final ? '<div class="card"><div class="card-head"><div><div class="card-title">Hasil verifikasi</div><div class="card-subtitle">Snapshot item yang diakui dan ditolak</div></div>' + U.badge(U.claimStatus(claim.status).label, U.claimStatus(claim.status).tone) + '</div><div class="card-body"><div class="form-grid"><div><div class="field-label mb-2">Item dijamin / diakui</div>' + itemDecisionList(episode, claim, "other") + '</div><div><div class="field-label mb-2">Catatan verifikasi</div><div class="alert">' + U.icon("info", 18) + "<div><span class=\"text-sm\">" + U.escapeHtml(claim.notes || "Tidak ada catatan tambahan.") + '</span><span class="text-xs muted" style="display:block;margin-top:3px">Ref: ' + U.escapeHtml(claim.reference || "-") + " · " + U.formatDateTime(claim.verifiedAt) + "</span></div></div>" + (claim.pendingAmount > 0 ? '<div class="alert alert-amber mt-2">' + U.icon("alertTriangle", 18) + "<div><strong>Nilai tidak diakui " + U.currency(claim.pendingAmount) + "</strong><span class=\"text-sm\">Menjadi kandidat penjamin berikutnya, bukan otomatis tanggungan pasien.</span></div></div>" : "") + "</div></div></div></div>" : "") +
       claimReceiptsPanel(episode, order) +
       "</div>";
@@ -170,13 +189,14 @@
 
   function bpjsEligibilitySection(episode, order, claim) {
     const available = availableItemsForBpjs(episode, claim);
+    const kapj = Store.kapjBreakdown(episode);
     const locked = ["grouped", "submitted", "approved", "partial", "rejected"].indexOf(claim.status) !== -1;
     if (!available.length) {
       return '<div class="alert alert-amber">' + U.icon("alertTriangle", 19) + "<div><strong>Tidak ada item sisa eligible</strong><span class=\"text-sm\">Seluruh item telah dialokasikan ke penjamin sebelumnya, atau belum ada item yang ditolak penjamin pertama. BPJS tidak dapat menerima item yang sama.</span></div></div>";
     }
     const selected = claim.eligibilityItemIds.length ? claim.eligibilityItemIds : available.map(function (item) { return item.id; });
     const base = U.sum(available.filter(function (item) { return selected.indexOf(item.id) !== -1; }), function (item) { return item.net; });
-    return '<div class="alert alert-blue mb-3">' + U.icon("shield", 18) + "<div><strong>Sumber item: sisa penjamin sebelumnya</strong><span class=\"text-sm\">Hanya item yang tidak dijamin penjamin 1 dan eligible BPJS. Item yang sudah masuk klaim sebelumnya tidak dapat dipilih kembali.</span></div></div>" +
+    return '<div class="alert ' + (kapj ? "alert-teal" : "alert-blue") + ' mb-3">' + U.icon(kapj ? "route" : "shield", 18) + "<div><strong>" + (kapj ? "KAPJ — item episode sebagai referensi" : "Sumber item: sisa penjamin sebelumnya") + '</strong><span class="text-sm">' + (kapj ? "Pada KAPJ, BPJS tetap penjamin pertama dan item tidak dialokasikan eksklusif ke salah satu penjamin. BPJS dihitung 75% tarif JKN; asuransi tambahan menanggung selisih sesuai polis." : "Hanya item yang tidak dijamin penjamin 1 dan eligible BPJS. Item yang sudah masuk klaim sebelumnya tidak dapat dipilih kembali.") + "</span></div></div>" +
       (locked ? '<div class="item-check-list">' + available.map(function (item) {
         const isSelected = claim.eligibilityItemIds.indexOf(item.id) !== -1;
         return '<div class="item-check"><span style="color:' + (isSelected ? "var(--teal-600)" : "var(--slate-300)") + '">' + U.icon(isSelected ? "check" : "x", 13) + '</span><div class="copy"><strong>' + U.escapeHtml(item.name) + '</strong><span>' + U.escapeHtml(item.code + " · " + item.category) + '</span></div><span class="amount">' + U.currency(item.net) + "</span></div>";
@@ -253,13 +273,20 @@
     const codingGate = Store.codingGate(episode);
     const codingLabel = episode.coding.status === "verified" ? "Tervalidasi" : (codingGate.required && !codingGate.enforced ? "Opsional" : "Pending");
     const next = App.helpers.nextAction(episode);
+    const scheme = Store.coordinationScheme(episode);
+    const isKapj = Boolean(scheme && scheme.kapj);
+    const flowText = episode.cobStatus === "single"
+      ? "Tidak ada panel CoB. Klaim BPJS diproses langsung dari seluruh item sesuai ketentuan."
+      : isKapj
+        ? "KAPJ: BPJS menjadi penjamin pertama sebesar 75% tarif JKN. Asuransi kesehatan tambahan menanggung selisih biaya setelahnya sesuai polis dan batas 175% tarif JKN."
+        : "Penjamin 1 diproses lebih dahulu. Setelah verifikasi, dua kuitansi terbentuk. Penjamin 2 hanya menerima item sisa yang eligible.";
     return C.pageHeader(
       "Klaim & verifikasi",
       "Proses pengajuan, pemetaan item, dua kuitansi, bundle BPJS, grouper, dan hasil persetujuan dalam satu tempat.",
       '<button class="btn" data-action="navigate" data-route="billing">' + U.icon("receipt", 15) + 'Billing</button><button class="btn btn-primary" data-action="navigate" data-route="cashier">' + U.icon("wallet", 15) + "Kasir</button>",
       "Episode " + episode.id
     ) +
-      '<div class="alert alert-blue mb-3">' + U.icon("route", 19) + "<div><strong>" + U.escapeHtml(episode.cobStatus === "single" ? "Alur single payor" : "Alur CoB dua penjamin") + '</strong><span class="text-sm">' + (episode.cobStatus === "single" ? "Tidak ada panel CoB. Klaim BPJS diproses langsung dari seluruh item sesuai ketentuan." : "Penjamin 1 diproses lebih dahulu. Setelah verifikasi, dua kuitansi terbentuk. Penjamin 2 hanya menerima item sisa yang eligible.") + " Total episode " + U.currency(settlement.total) + ".</span></div></div>" +
+      '<div class="alert ' + (isKapj ? "alert-teal" : "alert-blue") + ' mb-3">' + U.icon("route", 19) + "<div><strong>" + U.escapeHtml(episode.cobStatus === "single" ? "Alur single payor" : (isKapj ? "Alur KAPJ dua penjamin" : "Alur CoB dua penjamin")) + '</strong><span class="text-sm">' + flowText + " Total episode " + U.currency(settlement.total) + ".</span></div></div>" +
       claimTabs(episode, order) +
       '<div class="claim-layout">' +
       (isBpjs ? bpjsPanel(episode, order) : nonBpjsPanel(episode, order)) +
@@ -270,6 +297,7 @@
       '<div class="summary-row"><span>Belum terselesaikan</span><strong style="color:var(--amber-700)">' + (settlement.finalized ? U.currency(settlement.unresolved) : "Menunggu klaim") + "</strong></div>" +
       '<div class="summary-row"><span>Koding BPJS</span><strong>' + U.escapeHtml(codingLabel) + "</strong></div>" +
       "</div>" + (next ? '<div class="divider"></div><div class="field-label mb-2">Langkah berikutnya</div><div class="alert">' + U.icon(next.icon, 18) + "<div><strong>" + U.escapeHtml(next.title) + "</strong><span class=\"text-sm\">" + U.escapeHtml(next.desc) + "</span></div></div>" : "") + "</div></div>" +
+      C.coordinationSchemeCard(episode) +
       '<div class="card"><div class="card-head"><div><div class="card-title">Guardrail klaim</div><div class="card-subtitle">Aturan yang dijaga sistem</div></div>' + U.icon("shield", 17) + '</div><div class="card-body"><div class="task-list">' +
       guardrailItem("check", "Item tidak boleh dobel", "Item yang sudah dialokasikan tidak muncul lagi di penjamin berikutnya.") +
       guardrailItem("check", "Nilai pengajuan ≠ pembayaran", "Kuitansi adalah tagihan, bukan bukti dana diterima.") +
@@ -285,13 +313,15 @@
 
   App.modals.submitClaim = function (episode, order) {
     const payer = payerOf(episode, order);
+    const scheme = Store.coordinationScheme(episode);
+    const kapj = Store.kapjBreakdown(episode);
     const base = U.sum(Store.availableItemsForClaim(episode, order), function (item) { return item.net; });
-    const amount = order === 1 ? Store.totalItems(episode) : base;
+    const amount = kapj && order > 1 ? kapj.insuranceShare : (order === 1 ? Store.totalItems(episode) : base);
     C.openModal({
       title: "Ajukan klaim ke " + payer.name,
       subtitle: "Simpan nilai pengajuan dan referensi dokumen. Nilai ini belum berarti disetujui.",
       body: '<form id="submit-claim-form" data-form="submit-claim"><input type="hidden" name="order" value="' + order + '">' +
-        '<div class="alert alert-blue mb-3">' + U.icon("info", 18) + "<div><strong>Nilai pengajuan</strong><span class=\"text-sm\">Sistem menyarankan " + U.currency(amount) + " berdasarkan " + (order === 1 ? "total biaya episode" : "item sisa yang belum dialokasikan") + ". Anda dapat menyesuaikan nilai klaim.</span></div></div>" +
+        '<div class="alert alert-blue mb-3">' + U.icon("info", 18) + "<div><strong>Nilai pengajuan</strong><span class=\"text-sm\">Sistem menyarankan " + U.currency(amount) + " berdasarkan " + (kapj && order > 1 ? "selisih KAPJ setelah pembayaran BPJS" : order === 1 ? "total biaya episode" : "item sisa yang belum dialokasikan") + ". Nilai pengajuan tidak wajib full; isi nilai yang benar-benar diajukan ke penjamin.</span></div></div>" +
         '<div class="form-grid"><div class="form-group"><label class="field-label" for="submit-amount">Nilai pengajuan <span class="req">*</span></label><input class="input" id="submit-amount" name="amount" type="number" min="0" step="1000" value="' + amount + '" required></div><div class="form-group"><label class="field-label" for="submit-ref">Nomor referensi</label><input class="input" id="submit-ref" name="reference" value="' + U.escapeAttr(Store.nextReference("REF")) + '"></div><div class="form-group span-2"><label class="field-label" for="submit-notes">Catatan pengajuan</label><textarea class="textarea" id="submit-notes" name="notes" placeholder="Kelengkapan dokumen, tanggal pengiriman, dsb."></textarea></div></div></form>',
       footer: '<button type="button" class="btn" data-action="close-modal">Batal</button><button type="submit" form="submit-claim-form" class="btn btn-primary">' + U.icon("filecheck", 15) + "Ajukan klaim</button>"
     });
@@ -301,25 +331,40 @@
     const claim = claimOf(episode, order);
     const payer = payerOf(episode, order);
     const available = Store.availableItemsForClaim(episode, order);
-    const defaultApproved = claim.order === 1 && payer.id === "jr" && Store.totalItems(episode) === 40000000 ? 20000000 : (claim.order === 2 ? U.sum(available, function (item) { return item.net; }) : Number(claim.submittedAmount || 0));
+    const kapj = Store.kapjBreakdown(episode);
+    const isKapjSupplement = Boolean(kapj && order > 1 && payer.kind !== "bpjs");
+    const suggestedApproved = isKapjSupplement
+      ? kapj.insuranceShare
+      : claim.order === 1 && payer.id === "jr" && Store.totalItems(episode) === 40000000
+        ? 20000000
+        : claim.order === 2
+          ? U.sum(available, function (item) { return item.net; })
+          : Number(claim.submittedAmount || 0);
+    const maxApproved = isKapjSupplement
+      ? Math.min(Number(claim.submittedAmount || 0), kapj.insuranceShare)
+      : Number(claim.submittedAmount || 0);
+    const defaultApproved = Math.min(maxApproved, Number(claim.approvedAmount || suggestedApproved || 0));
     const selected = available.filter(function (item) {
       if (claim.itemDecisions[item.id]) return claim.itemDecisions[item.id] === "covered";
       return claim.order === 1 ? Boolean(item.suggestedPrimary) : true;
     });
-    const selectedTotal = U.sum(selected, function (item) { return item.net; });
+    const selectedTotal = isKapjSupplement ? kapj.insuranceShare : U.sum(selected, function (item) { return item.net; });
     const approved = claim.approvedAmount || defaultApproved;
+    const mappingBlock = isKapjSupplement
+      ? '<div class="alert alert-teal mt-3">' + U.icon("route", 18) + '<div><strong>Verifikasi berbasis selisih KAPJ</strong><span class="text-sm">Asuransi tambahan tidak mengambil alih item BPJS. Nilai yang disetujui adalah selisih biaya setelah pembayaran BPJS, dengan batas 175% tarif JKN. Item episode tetap menjadi referensi yang sama.</span></div></div><div class="summary-list mt-3"><div class="summary-row"><span>Total biaya RS</span><strong>' + U.currency(kapj.total) + '</strong></div><div class="summary-row"><span>Pembayaran BPJS (75% tarif JKN)</span><strong>' + U.currency(kapj.bpjsShare) + '</strong></div><div class="summary-row"><span>Selisih KAPJ disarankan</span><strong id="verify-selected-total">' + U.currency(selectedTotal) + '</strong></div><div class="summary-row"><span>Nilai disetujui diisi</span><strong id="verify-approved-display">' + U.currency(approved) + '</strong></div><div class="summary-row"><span>Selisih dengan usulan</span><strong id="verify-difference">' + U.currency(Math.abs(selectedTotal - approved)) + '</strong></div></div>'
+      : '<div class="field-label mt-3 mb-2">Item yang dijamin / diakui</div><div class="item-check-list">' + available.map(function (item) {
+        const checked = selected.some(function (selectedItem) { return selectedItem.id === item.id; });
+        return '<label class="item-check"><input type="checkbox" name="coveredItems" value="' + U.escapeAttr(item.id) + '" data-claim-item-check ' + (checked ? "checked" : "") + '><span class="copy"><strong>' + U.escapeHtml(item.name) + '</strong><span>' + U.escapeHtml(item.code + " · " + item.category) + '</span></span><span class="amount">' + U.currency(item.net) + "</span></label>";
+      }).join("") + "</div>" +
+        '<div class="summary-list mt-3"><div class="summary-row"><span>Total item dicentang</span><strong id="verify-selected-total">' + U.currency(selectedTotal) + '</strong></div><div class="summary-row"><span>Nilai disetujui diisi</span><strong id="verify-approved-display">' + U.currency(approved) + '</strong></div><div class="summary-row"><span>Selisih pemetaan</span><strong id="verify-difference">' + U.currency(Math.abs(selectedTotal - approved)) + '</strong></div></div>';
     C.openModal({
       title: "Verifikasi klaim " + payer.name,
-      subtitle: "Catat nilai disetujui dan petakan item yang dijamin. Nilai ditolak menjadi kandidat penjamin berikutnya.",
+      subtitle: isKapjSupplement ? "Catat selisih biaya KAPJ sesuai polis dan batas 175% tarif JKN." : "Catat nilai disetujui dan petakan item yang dijamin. Nilai ditolak menjadi kandidat penjamin berikutnya.",
       size: "md",
       body: '<form id="verify-claim-form" data-form="save-claim-verification"><input type="hidden" name="order" value="' + order + '">' +
-        '<div class="alert alert-amber mb-3">' + U.icon("alertTriangle", 18) + "<div><strong>Nilai hasil verifikasi</strong><span class=\"text-sm\">Nilai pengajuan " + U.currency(claim.submittedAmount) + ". Disetujui tidak boleh melebihi pengajuan. Selisih akan dicatat sebagai pending, bukan otomatis pasien.</span></div></div>" +
-        '<div class="form-grid"><div class="form-group"><label class="field-label" for="verify-approved">Nilai disetujui <span class="req">*</span></label><input class="input" id="verify-approved" name="approved" type="number" min="0" max="' + claim.submittedAmount + '" step="1000" value="' + approved + '" required data-verify-approved></div><div class="form-group"><label class="field-label" for="verify-ref">Referensi keputusan</label><input class="input" id="verify-ref" name="reference" value="' + U.escapeAttr(claim.reference || Store.nextReference("VER")) + '"></div></div>' +
-        '<div class="field-label mt-3 mb-2">Item yang dijamin / diakui</div><div class="item-check-list">' + available.map(function (item) {
-          const checked = selected.some(function (selectedItem) { return selectedItem.id === item.id; });
-          return '<label class="item-check"><input type="checkbox" name="coveredItems" value="' + U.escapeAttr(item.id) + '" data-claim-item-check ' + (checked ? "checked" : "") + '><span class="copy"><strong>' + U.escapeHtml(item.name) + '</strong><span>' + U.escapeHtml(item.code + " · " + item.category) + '</span></span><span class="amount">' + U.currency(item.net) + "</span></label>";
-        }).join("") + "</div>" +
-        '<div class="summary-list mt-3"><div class="summary-row"><span>Total item dicentang</span><strong id="verify-selected-total">' + U.currency(selectedTotal) + '</strong></div><div class="summary-row"><span>Nilai disetujui diisi</span><strong id="verify-approved-display">' + U.currency(approved) + '</strong></div><div class="summary-row"><span>Selisih pemetaan</span><strong id="verify-difference">' + U.currency(Math.abs(selectedTotal - approved)) + '</strong></div></div>' +
+        '<div class="alert alert-amber mb-3">' + U.icon("alertTriangle", 18) + "<div><strong>Nilai hasil verifikasi</strong><span class=\"text-sm\">Nilai pengajuan " + U.currency(claim.submittedAmount) + ". Penjamin dapat menyetujui sebagian. Disetujui tidak boleh melebihi pengajuan" + (isKapjSupplement ? " atau batas selisih KAPJ " + U.currency(maxApproved) : "") + "; selisih dicatat sebagai pending, bukan otomatis pasien.</span></div></div>" +
+        '<div class="form-grid"><div class="form-group"><label class="field-label" for="verify-approved">Nilai disetujui <span class="req">*</span></label><input class="input" id="verify-approved" name="approved" type="number" min="0" max="' + maxApproved + '" step="1000" value="' + approved + '" required data-verify-approved></div><div class="form-group"><label class="field-label" for="verify-ref">Referensi keputusan</label><input class="input" id="verify-ref" name="reference" value="' + U.escapeAttr(claim.reference || Store.nextReference("VER")) + '"></div></div>' +
+        mappingBlock +
         '<div class="form-group mt-3"><label class="field-label" for="verify-notes">Catatan verifikasi</label><textarea class="textarea" id="verify-notes" name="notes" placeholder="Alasan item tidak dijamin, nomor dokumen, dsb.">' + U.escapeHtml(claim.notes || "") + "</textarea></div></form>",
       footer: '<button type="button" class="btn" data-action="close-modal">Batal</button><button type="submit" form="verify-claim-form" class="btn btn-primary">' + U.icon("check", 15) + "Simpan hasil verifikasi</button>"
     });
@@ -328,32 +373,42 @@
   App.modals.bpjsGroup = function (episode, order) {
     const claim = claimOf(episode, order);
     const base = Store.getClaimBase(episode, claim);
+    const kapj = Store.kapjBreakdown(episode);
     const suggestedCode = "INA-CBG K-1-16-10";
-    const amount = claim.submittedAmount || base;
+    const amount = claim.submittedAmount || (kapj ? kapj.bpjsShare : base);
     C.openModal({
       title: "Bundle & grouper BPJS",
-      subtitle: "BPJS dipilih otomatis sebagai penjamin klaim sesuai urutan CoB.",
+      subtitle: kapj ? "KAPJ: BPJS dihitung 75% tarif JKN, asuransi tambahan menanggung selisih." : "BPJS dipilih otomatis sebagai penjamin klaim sesuai urutan CoB.",
       size: "md",
       body: '<form id="bpjs-group-form" data-form="save-bpjs-group"><input type="hidden" name="order" value="' + order + '">' +
-        '<div class="alert alert-blue mb-3">' + U.icon("shield", 19) + "<div><strong>Dasar bundle " + U.currency(base) + "</strong><span class=\"text-sm\">Hanya item sisa eligible. Nilai pengajuan dapat berbeda dari dasar item; sistem tetap mencegah duplikasi item.</span></div></div>" +
-        '<div class="form-grid"><div class="form-group"><label class="field-label" for="bpjs-base">Dasar bundle</label><input class="input" id="bpjs-base" value="' + U.currency(base) + '" disabled></div><div class="form-group"><label class="field-label" for="bpjs-grouper">Kode grouper</label><input class="input" id="bpjs-grouper" name="grouperCode" value="' + U.escapeAttr(claim.bundle.grouperCode || suggestedCode) + '"></div><div class="form-group"><label class="field-label" for="bpjs-grouper-amount">Nilai grouper</label><input class="input" id="bpjs-grouper-amount" name="grouperAmount" type="number" min="0" step="1000" value="' + (claim.bundle.grouperAmount || base) + '"></div><div class="form-group"><label class="field-label" for="bpjs-submitted">Nilai pengajuan BPJS <span class="req">*</span></label><input class="input" id="bpjs-submitted" name="submittedAmount" type="number" min="0" step="1000" value="' + amount + '" required></div><div class="form-group span-2"><label class="field-label" for="bpjs-notes">Catatan bundle</label><textarea class="textarea" id="bpjs-notes" name="notes" placeholder="Dokumen pendukung, catatan eligibility, dsb.">' + U.escapeHtml(claim.notes || "") + "</textarea></div></div>" +
-        '<div class="alert alert-amber mt-3">' + U.icon("info", 18) + "<div><strong>Nilai pengajuan fleksibel</strong><span class=\"text-sm\">BPJS tidak wajib mengajukan seluruh sisa. Nilai 15 jt, kurang, atau lebih dari 20 jt dapat dicoba, tetapi persetujuan tetap dibatasi total episode agar tidak terjadi double allocation.</span></div></div></form>",
+        '<div class="alert alert-blue mb-3">' + U.icon("shield", 19) + "<div><strong>Dasar bundle " + U.currency(base) + "</strong><span class=\"text-sm\">" + (kapj ? "KAPJ memakai tarif JKN sebagai dasar. BPJS sebesar 75% tarif JKN, asuransi tambahan menanggung selisih dengan batas 175% tarif JKN, dan tagihan RS maksimal 250% tarif JKN." : "Hanya item sisa eligible. Nilai pengajuan dapat berbeda dari dasar item; sistem tetap mencegah duplikasi item.") + "</span></div></div>" +
+        (kapj ? '<div class="summary-list mb-3"><div class="summary-row"><span>Tarif JKN</span><strong>' + U.currency(kapj.jknTariff) + '</strong></div><div class="summary-row"><span>Pembayaran BPJS — 75%</span><strong>' + U.currency(kapj.bpjsShare) + '</strong></div><div class="summary-row"><span>Selisih asuransi — maks 175%</span><strong>' + U.currency(kapj.insuranceShare) + '</strong></div><div class="summary-row"><span>Batas tagihan RS — 250%</span><strong>' + U.currency(kapj.maxHospitalBill) + '</strong></div></div>' : "") +
+        '<div class="form-grid"><div class="form-group"><label class="field-label" for="bpjs-base">Dasar bundle</label><input class="input" id="bpjs-base" value="' + U.currency(base) + '" disabled></div><div class="form-group"><label class="field-label" for="bpjs-grouper">Kode grouper</label><input class="input" id="bpjs-grouper" name="grouperCode" value="' + U.escapeAttr(claim.bundle.grouperCode || suggestedCode) + '"></div><div class="form-group"><label class="field-label" for="bpjs-grouper-amount">Nilai grouper</label><input class="input" id="bpjs-grouper-amount" name="grouperAmount" type="number" min="0" step="1000" value="' + (claim.bundle.grouperAmount || (kapj ? kapj.bpjsShare : base)) + '"></div><div class="form-group"><label class="field-label" for="bpjs-submitted">Nilai pengajuan BPJS <span class="req">*</span></label><input class="input" id="bpjs-submitted" name="submittedAmount" type="number" min="0" step="1000" value="' + amount + '" required></div><div class="form-group span-2"><label class="field-label" for="bpjs-notes">Catatan bundle</label><textarea class="textarea" id="bpjs-notes" name="notes" placeholder="Dokumen pendukung, catatan eligibility, dsb.">' + U.escapeHtml(claim.notes || "") + "</textarea></div></div>" +
+        '<div class="alert alert-amber mt-3">' + U.icon("info", 18) + "<div><strong>Nilai pengajuan fleksibel</strong><span class=\"text-sm\">" + (kapj ? "Nilai 75% tarif JKN adalah ilustrasi KAPJ. Nilai final tetap mengikuti hasil verifikasi BPJS dan ketentuan polis asuransi tambahan." : "BPJS tidak wajib mengajukan seluruh sisa. Nilai 15 jt, kurang, atau lebih dari 20 jt dapat dicoba, tetapi persetujuan tetap dibatasi total episode agar tidak terjadi double allocation.") + "</span></div></div></form>",
       footer: '<button type="button" class="btn" data-action="close-modal">Batal</button><button type="submit" form="bpjs-group-form" class="btn btn-primary">' + U.icon("activity", 15) + "Simpan bundle & grouper</button>"
     });
   };
 
   App.modals.bpjsApprove = function (episode, order) {
     const claim = claimOf(episode, order);
+    const kapj = Store.kapjBreakdown(episode);
     const previous = order > 1 ? Store.getClaim(episode, order - 1) : null;
     const previousApproved = previous && Store.isClaimFinal(previous) ? Number(previous.approvedAmount || 0) : 0;
-    const maxApproved = Math.min(claim.submittedAmount || 0, Math.max(0, Store.totalItems(episode) - previousApproved));
-    const defaultApproved = claim.approvedAmount || (Store.totalItems(episode) === 40000000 && order === 2 && previousApproved === 20000000 ? 15000000 : claim.submittedAmount);
+    const maxApproved = kapj
+      ? Math.min(Number(claim.submittedAmount || 0), kapj.bpjsShare)
+      : Math.min(claim.submittedAmount || 0, Math.max(0, Store.totalItems(episode) - previousApproved));
+    const suggestedApproved = kapj
+      ? kapj.bpjsShare
+      : Store.totalItems(episode) === 40000000 && order === 2 && previousApproved === 20000000
+        ? 15000000
+        : claim.submittedAmount;
+    const defaultApproved = Math.min(maxApproved, Number(claim.approvedAmount || suggestedApproved || 0));
     C.openModal({
       title: "Input hasil persetujuan BPJS",
-      subtitle: "Nilai pengajuan, disetujui, pending, dan pembayaran aktual disimpan terpisah.",
+      subtitle: kapj ? "KAPJ: BPJS sebesar 75% tarif JKN; selisih ditanggung asuransi tambahan." : "Nilai pengajuan, disetujui, pending, dan pembayaran aktual disimpan terpisah.",
       body: '<form id="bpjs-approve-form" data-form="save-bpjs-approval"><input type="hidden" name="order" value="' + order + '">' +
-        '<div class="alert alert-amber mb-3">' + U.icon("alertTriangle", 19) + "<div><strong>Batas persetujuan " + U.currency(maxApproved) + "</strong><span class=\"text-sm\">Batas ini menjaga total nilai diakui tidak melebihi total episode. Selisih pengajuan akan berstatus pending/belum terselesaikan.</span></div></div>" +
-        '<div class="summary-list mb-3"><div class="summary-row"><span>Nilai pengajuan BPJS</span><strong>' + U.currency(claim.submittedAmount) + '</strong></div><div class="summary-row"><span>Dasar bundle</span><strong>' + U.currency(claim.bundle.base) + '</strong></div><div class="summary-row"><span>Sudah diakui penjamin sebelumnya</span><strong>' + U.currency(previousApproved) + "</strong></div></div>" +
+        '<div class="alert alert-amber mb-3">' + U.icon("alertTriangle", 19) + "<div><strong>Batas persetujuan " + U.currency(maxApproved) + "</strong><span class=\"text-sm\">" + (kapj ? "Pada KAPJ, BPJS membayar 75% tarif JKN sesuai hak kelas. Selisih biaya menjadi tanggungan asuransi tambahan sesuai polis dan batas 175% tarif JKN." : "BPJS tidak wajib menyetujui seluruh pengajuan. Selisih pengajuan menjadi pending/piutang klaim BPJS Kesehatan dan tidak otomatis menjadi tanggungan pasien.") + "</span></div></div>" +
+        '<div class="summary-list mb-3"><div class="summary-row"><span>Nilai pengajuan BPJS</span><strong>' + U.currency(claim.submittedAmount) + '</strong></div><div class="summary-row"><span>Dasar bundle</span><strong>' + U.currency(claim.bundle.base) + '</strong></div>' + (kapj ? '<div class="summary-row"><span>Tarif JKN</span><strong>' + U.currency(kapj.jknTariff) + '</strong></div><div class="summary-row"><span>Porsi BPJS 75%</span><strong>' + U.currency(kapj.bpjsShare) + '</strong></div><div class="summary-row"><span>Selisih untuk asuransi</span><strong>' + U.currency(kapj.insuranceShare) + '</strong></div>' : '<div class="summary-row"><span>Sudah diakui penjamin sebelumnya</span><strong>' + U.currency(previousApproved) + "</strong></div>") + "</div>" +
         '<div class="form-grid"><div class="form-group"><label class="field-label" for="bpjs-approved">Nilai disetujui BPJS <span class="req">*</span></label><input class="input" id="bpjs-approved" name="approved" type="number" min="0" max="' + maxApproved + '" step="1000" value="' + defaultApproved + '" required></div><div class="form-group"><label class="field-label" for="bpjs-ref">Referensi hasil</label><input class="input" id="bpjs-ref" name="reference" value="' + U.escapeAttr(claim.reference || Store.nextReference("BPJS")) + '"></div><div class="form-group span-2"><label class="field-label" for="bpjs-pending-reason">Alasan selisih / pending</label><input class="input" id="bpjs-pending-reason" name="pendingReason" placeholder="Contoh: item tidak sesuai kriteria, menunggu dokumen, dispute."></div><div class="form-group span-2"><label class="field-label" for="bpjs-approve-notes">Catatan hasil</label><textarea class="textarea" id="bpjs-approve-notes" name="notes"></textarea></div></div></form>',
       footer: '<button type="button" class="btn" data-action="close-modal">Batal</button><button type="submit" form="bpjs-approve-form" class="btn btn-primary">' + U.icon("check", 15) + "Simpan persetujuan</button>"
     });
@@ -406,13 +461,17 @@
     return episode.guarantors.map(function (guarantor) {
       const payer = Store.payerById(guarantor.payerId);
       const claim = claimOf(episode, guarantor.order);
-      const approved = claim && Store.isClaimFinal(claim) ? Number(claim.approvedAmount || 0) : 0;
+      const finalized = claim && Store.isClaimFinal(claim);
+      const submitted = claim ? Number(claim.submittedAmount || 0) : 0;
+      const approved = finalized ? Number(claim.approvedAmount || 0) : 0;
+      const pending = finalized ? Math.max(0, submitted - approved) : 0;
       const paid = Store.paidForClaim(episode, guarantor.order);
       const outstanding = Math.max(0, approved - paid);
       return '<div class="receivable-row"><div class="receivable-name">' + C.payerLogo(payer) + "<div><strong>" + U.escapeHtml(payer.name) + "</strong><span>" + (guarantor.order === 1 ? "First payor" : "Second payor") + " · " + U.escapeHtml(U.claimStatus(claim ? claim.status : "not_started").label) + "</span></div></div>" +
         '<div class="receivable-amount"><span>Disetujui</span><strong>' + U.currency(approved) + "</strong></div>" +
         '<div class="receivable-amount"><span>Diterima</span><strong>' + U.currency(paid) + "</strong></div>" +
-        '<div class="receivable-amount"><span>Piutang</span><strong style="color:' + (outstanding > 0 ? "var(--amber-700)" : "var(--teal-700)") + '">' + U.currency(outstanding) + "</strong></div></div>";
+        '<div class="receivable-amount"><span>Piutang disetujui</span><strong style="color:' + (outstanding > 0 ? "var(--amber-700)" : "var(--teal-700)") + '">' + U.currency(outstanding) + "</strong></div></div>" +
+        (pending > 0 ? '<div class="receivable-pending-row">' + U.icon("clock", 14) + '<div><strong>' + U.escapeHtml(payer.kind === "bpjs" ? "Piutang BPJS Kesehatan" : "Klaim belum diakui penjamin") + '</strong><span>' + (payer.kind === "bpjs" ? "Sisa pengajuan " : "Pengajuan ") + U.currency(submitted) + ' - disetujui ' + U.currency(approved) + ' = ' + U.currency(pending) + (payer.kind === "bpjs" ? '. Tersimpan sebagai piutang BPJS Kesehatan; tidak otomatis menjadi tanggungan pasien.' : '. Belum otomatis menjadi tanggungan pasien.') + '</span></div><div class="amount">' + U.currency(pending) + "</div></div>" : "");
     }).join("");
   }
 
@@ -424,6 +483,42 @@
     return '<div class="payment-history">' + payments.map(function (payment) {
       return '<div class="payment-row"><span class="icon-wrap">' + U.icon(payment.type === "patient" ? "users" : "wallet", 15) + '</span><div class="copy"><strong>' + U.escapeHtml(payment.label) + "</strong><span>" + U.formatDate(payment.paidAt) + " · " + U.escapeHtml(payment.method) + " · " + U.escapeHtml(payment.reference || "-") + '</span></div><div class="amount">+' + U.currency(payment.amount) + "</div></div>";
     }).join("") + "</div>";
+  }
+
+  function bpjsReceivableCard(episode, settlement) {
+    const bpjsClaim = (episode.claims || []).find(function (claim) {
+      const payer = Store.payerById(claim.payerId);
+      return payer && payer.kind === "bpjs";
+    });
+    if (!bpjsClaim || !Store.isClaimFinal(bpjsClaim)) return "";
+    const payer = Store.payerById(bpjsClaim.payerId);
+    const submitted = Number(bpjsClaim.submittedAmount || 0);
+    const approved = Number(bpjsClaim.approvedAmount || 0);
+    const pending = Math.max(0, submitted - approved);
+    const paid = Store.paidForClaim(episode, bpjsClaim.order);
+    const approvedOutstanding = Math.max(0, approved - paid);
+    const claimReceivable = pending + approvedOutstanding;
+    const bpjsReceipt = (episode.receipts || []).filter(function (receipt) {
+      return Number(receipt.claimOrder) === Number(bpjsClaim.order) && receipt.type === "bpjs";
+    }).slice(-1)[0];
+    const target = settlement.decision === "payer" ? Store.payerById(episode.settlement.targetPayerId) : null;
+    const pendingReason = bpjsClaim.pendingReason ? '<div class="text-xs muted mt-2">Alasan pending: ' + U.escapeHtml(bpjsClaim.pendingReason) + '</div>' : "";
+    let outcome = "Sisa episode " + U.currency(settlement.gap) + " belum tertutup dan dicatat sebagai piutang BPJS Kesehatan. Nilai ini tidak otomatis menjadi tanggungan pasien.";
+    if (settlement.gap <= 0) outcome = "Seluruh biaya episode telah diakui penjamin.";
+    else if (settlement.decision === "patient") outcome = "Sisa episode " + U.currency(settlement.gap) + " telah ditetapkan sebagai tanggungan pasien melalui keputusan eksplisit.";
+    else if (settlement.decision === "payer") outcome = "Sisa episode " + U.currency(settlement.gap) + " telah ditetapkan sebagai tagihan susulan ke " + (target ? target.name : "penjamin") + ".";
+    return '<div class="card"><div class="card-head"><div><div class="card-title">Piutang BPJS Kesehatan</div><div class="card-subtitle">Sisa tidak diakui dan tagihan disetujui</div></div><span class="pill">' + U.icon("wallet", 14) + U.currency(pending) + '</span></div><div class="card-body"><div class="summary-list">' +
+      '<div class="summary-row"><span>Nilai diajukan ' + U.escapeHtml(payer.name) + '</span><strong>' + U.currency(submitted) + '</strong></div>' +
+      '<div class="summary-row"><span>Disetujui BPJS</span><strong>' + U.currency(approved) + '</strong></div>' +
+      '<div class="summary-row"><span>Piutang BPJS Kesehatan (sisa tidak diakui)</span><strong style="color:var(--amber-700)">' + U.currency(pending) + '</strong></div>' +
+      '<div class="summary-row"><span>Disetujui belum diterima</span><strong style="color:var(--amber-700)">' + U.currency(approvedOutstanding) + '</strong></div>' +
+      '<div class="summary-row"><span>Total kewajiban BPJS</span><strong style="color:var(--amber-700)">' + U.currency(claimReceivable) + '</strong></div>' +
+      '<div class="summary-row"><span>Sisa episode belum tertutup</span><strong style="color:' + (settlement.gap > 0 ? "var(--amber-700)" : "var(--teal-700)") + '">' + U.currency(settlement.gap) + '</strong></div>' +
+      '</div><div class="alert alert-amber mt-3">' + U.icon("alertTriangle", 18) + '<div><strong>Piutang BPJS Kesehatan</strong><span class="text-sm">' + U.escapeHtml(outcome) + '</span></div></div>' +
+      '<div class="text-xs muted mt-2">Sisa tidak diakui disimpan sebagai piutang BPJS Kesehatan. Nilai disetujui yang belum diterima dicatat terpisah dari pembayaran aktual.</div>' + pendingReason +
+      '<div class="flex gap-1 mt-2 flex-wrap"><button class="btn btn-sm btn-amber" data-action="open-settlement">' + U.icon("alertTriangle", 14) + 'Tindak lanjut selisih</button>' +
+      (bpjsReceipt ? '<button class="btn btn-sm" data-action="print-receipt" data-receipt="' + U.escapeAttr(bpjsReceipt.id) + '">' + U.icon("print", 14) + 'Cetak kuitansi BPJS</button>' : '') +
+      '</div></div></div>';
   }
 
   function cashierStatusCard(episode, settlement) {
@@ -469,9 +564,11 @@
       '<div class="cashier-layout">' +
       '<div class="side-stack">' +
       '<div class="card"><div class="card-head"><div><div class="card-title">Piutang per penjamin</div><div class="card-subtitle">Nilai disetujui vs dana aktual</div></div><span class="pill">' + U.icon("wallet", 14) + U.currency(settlement.claimReceivable) + "</span></div><div class=\"card-body\"><div class=\"receivable-row\"><div class=\"receivable-name\"><span class=\"payer-logo\" style=\"background:var(--navy-800)\">RS</span><div><strong>Total tagihan episode</strong><span>" + U.escapeHtml(episode.id) + "</span></div></div><div class=\"receivable-amount\"><span>Total</span><strong>" + U.currency(settlement.total) + "</strong></div><div class=\"receivable-amount\"><span>Diakui</span><strong>" + U.currency(settlement.approved) + "</strong></div><div class=\"receivable-amount\"><span>Piutang</span><strong>" + U.currency(settlement.claimReceivable) + "</strong></div></div>" + cashierPayerRows(episode) + "</div></div>" +
+      bpjsReceivableCard(episode, settlement) +
+      C.documentBreakdown(episode) +
       '<div class="card"><div class="card-head"><div><div class="card-title">Riwayat penerimaan</div><div class="card-subtitle">Dana aktual yang sudah masuk</div></div><span class="pill">' + (episode.payments || []).length + " transaksi</span></div><div class=\"card-body\">" + paymentHistory(episode) + "</div></div>" +
       '<div class="card"><div class="card-head"><div><div class="card-title">Kuitansi episode</div><div class="card-subtitle">Tagihan per penjamin — bukan bukti bayar</div></div>' + U.badge((episode.receipts || []).length + " dokumen", "teal") + '</div><div class="card-body">' + ((episode.receipts || []).length ? '<div class="receipt-grid">' + episode.receipts.map(function (receipt) {
-        return '<div class="receipt ' + (receipt.type === "rejected" ? "rejected" : receipt.type === "bpjs" ? "bpjs" : "covered") + '"><div class="receipt-head"><strong>' + U.escapeHtml(receipt.label) + '</strong><span class="audit-id">' + U.escapeHtml(receipt.id) + '</span></div><div class="receipt-body"><div class="receipt-amount">' + U.currency(receipt.amount) + '</div><div class="receipt-note">' + U.escapeHtml(receipt.note) + "</div></div></div>";
+        return '<div class="receipt ' + (receipt.type === "rejected" ? "rejected" : receipt.type === "bpjs" ? "bpjs" : "covered") + '"><div class="receipt-head"><strong>' + U.escapeHtml(receipt.label) + '</strong><span class="audit-id">' + U.escapeHtml(receipt.id) + '</span></div><div class="receipt-body"><div class="receipt-amount">' + U.currency(receipt.amount) + '</div><div class="receipt-note">' + U.escapeHtml(receipt.note) + "</div>" + receiptPrintButton(receipt) + "</div></div>";
       }).join("") + "</div>" : '<div class="text-xs muted">Belum ada kuitansi. Kuitansi dibentuk dari verifikasi klaim.</div>') + "</div></div>" +
       "</div>" +
       '<aside class="side-stack">' +

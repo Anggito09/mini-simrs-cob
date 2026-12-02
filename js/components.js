@@ -100,7 +100,7 @@
         '<div class="form-section"><div class="form-section-title"><span class="step-no">1</span>Pilih skenario</div>' +
         '<p class="text-sm muted">Gunakan episode <strong>Budi Hartono</strong> untuk skenario CoB Rp40 juta (Jasa Raharja → BPJS), atau <strong>Siti Aminah</strong> untuk single payor BPJS Rp10 juta. Anda juga dapat membuat episode CoB baru dari menu Pendaftaran.</p></div>' +
         '<div class="form-section"><div class="form-section-title"><span class="step-no">2</span>Jalankan role secara bergantian</div>' +
-        '<p class="text-sm muted">Verifikator memproses klaim JR terlebih dahulu. Setelah hasil JR dan dua kuitansi terbentuk, Coder memvalidasi koding BPJS, lalu Verifikator melanjutkan tahap BPJS. Kasir menerima pembayaran dan Admin mengawasi audit serta keputusan akhir. Gunakan pemilih <strong>Simulasi role</strong> di kanan atas untuk berpindah role tanpa logout.</p></div>' +
+        '<p class="text-sm muted">Verifikator memproses klaim penjamin pertama lebih dahulu. Setelah hasil verifikasi dan dua kuitansi terbentuk, Coder memvalidasi koding BPJS, lalu Verifikator melanjutkan tahap penjamin berikutnya. Kasir menerima pembayaran dan Admin mengawasi audit serta keputusan akhir. Gunakan pemilih <strong>Simulasi role</strong> di kanan atas untuk berpindah role tanpa logout.</p></div>' +
         '<div class="form-section"><div class="form-section-title"><span class="step-no">3</span>Perhatikan guardrail</div>' +
         '<p class="text-sm muted">Klaim BPJS hanya memakai item sisa yang eligible. Nilai pengajuan BPJS tidak wajib sama dengan sisa. Selisih klaim <strong>tidak otomatis</strong> menjadi tanggungan pasien; keputusan harus dicatat melalui Kasir.</p></div>' +
         '<div class="form-section"><div class="form-section-title"><span class="step-no">4</span>Uji skenario utama</div>' +
@@ -163,22 +163,15 @@
       navHtml += "</div>";
     });
 
-    const activeMeta = nav.find(function (item) { return item.route === route; }) || { label: "Dashboard" };
+    const activeMeta = nav.find(function (item) { return item.route === route; }) || { label: "Laporan Keuangan" };
     const episodeOptions = state.episodes.map(function (episode) {
       const status = Store.episodeStatus(episode);
       return '<option value="' + U.escapeAttr(episode.id) + '" ' + (selected && selected.id === episode.id ? "selected" : "") + ">" +
         U.escapeHtml(episode.patient.name + " · " + episode.id + " · " + status.label) + "</option>";
     }).join("");
 
-    const contextPayer = selected ? selected.guarantors.map(function (g) {
-      return (Store.payerById(g.payerId) || {}).short || g.payerId;
-    }).join(" + ") : "Belum ada episode";
-
     return '<div class="app-shell">' +
       '<aside class="sidebar" id="sidebar">' +
-      '<div class="sidebar-context"><div class="sidebar-context-top"><span class="dot"></span>Episode aktif</div>' +
-      (selected ? "<strong>" + U.escapeHtml(selected.patient.name) + "</strong><small>" + U.escapeHtml(contextPayer + " · " + selected.id) + "</small>" : "<strong>Belum ada episode</strong><small>Buat episode baru</small>") +
-      "</div>" +
       '<nav class="sidebar-nav">' + navHtml + "</nav>" +
       '<div class="sidebar-footer">' +
       '<button type="button" class="sidebar-help" data-action="guide" style="text-align:left;width:100%;cursor:pointer;color:inherit">' + U.icon("sparkles", 18) + "<div><strong>Butuh panduan?</strong><span>Lihat alur simulasi lengkap</span></div></button>" +
@@ -268,6 +261,51 @@
     return '<span class="avatar ' + (size || "lg") + '">' + U.escapeHtml(U.initials(episode.patient.name)) + "</span>";
   }
 
+  function schemePriorityText(scheme) {
+    if (!scheme || !scheme.priority || !scheme.priority.length) return "-";
+    return scheme.priority.map(function (item, index) {
+      return (index + 1) + ". " + item.label + " (" + item.role + ")";
+    }).join(" · ");
+  }
+
+  function coordinationSchemeCard(episode) {
+    if (!episode) return "";
+    const scheme = Store.coordinationScheme(episode);
+    const kapj = Store.kapjBreakdown(episode);
+    const regulation = episode.regulationRef || (scheme ? scheme.regulation : "");
+    return '<div class="card"><div class="card-head"><div><div class="card-title">Mekanisme koordinasi penjamin</div><div class="card-subtitle">Urutan penjamin mengikuti skema, bukan hardcode</div></div>' + U.badge(scheme ? scheme.short : "Umum", scheme && scheme.kapj ? "teal" : "blue") + '</div><div class="card-body"><div class="summary-list">' +
+      '<div class="summary-row"><span>Skema</span><strong>' + U.escapeHtml(scheme ? scheme.label : "Umum") + "</strong></div>" +
+      '<div class="summary-row"><span>Dasar regulasi / polis</span><strong>' + U.escapeHtml(regulation || "-") + "</strong></div>" +
+      '<div class="summary-row"><span>Urutan penjamin</span><strong>' + U.escapeHtml(schemePriorityText(scheme)) + "</strong></div>" +
+      "</div><div class=\"alert alert-blue mt-3\">" + U.icon("info", 18) + "<div><strong>" + U.escapeHtml(scheme ? scheme.short : "Skema") + '</strong><span class="text-sm">' + U.escapeHtml(scheme ? scheme.summary : "") + "</span></div></div>" +
+      (kapj ? '<div class="divider"></div><div class="field-label mb-2">Perhitungan KAPJ (ilustrasi)</div><div class="summary-list">' +
+        '<div class="summary-row"><span>Tarif JKN</span><strong>' + U.currency(kapj.jknTariff) + "</strong></div>" +
+        '<div class="summary-row"><span>BPJS — 75% tarif JKN</span><strong>' + U.currency(kapj.bpjsShare) + "</strong></div>" +
+        '<div class="summary-row"><span>Batas asuransi — 175% tarif JKN</span><strong>' + U.currency(kapj.insuranceCap) + "</strong></div>" +
+        '<div class="summary-row"><span>Batas tagihan RS — 250% tarif JKN</span><strong>' + U.currency(kapj.maxHospitalBill) + "</strong></div>" +
+        '<div class="summary-row"><span>Selisih ditanggung asuransi</span><strong>' + U.currency(kapj.insuranceShare) + "</strong></div>" +
+        (kapj.excess > 0 ? '<div class="summary-row"><span>Melebihi batas 250%</span><strong style="color:var(--amber-700)">' + U.currency(kapj.excess) + "</strong></div>" : "") +
+        '</div><div class="text-xs muted mt-2">Perhitungan ini adalah ilustrasi mekanisme KAPJ. Nilai final tetap mengikuti hasil verifikasi BPJS, ketentuan polis, dan perjanjian kerja sama.</div>' : "") +
+      "</div></div>";
+  }
+
+  function documentBreakdown(episode) {
+    if (!episode) return "";
+    const summary = Store.documentSummary(episode);
+    const scheme = Store.coordinationScheme(episode);
+    const docs = summary.documents || [];
+    return '<div class="card"><div class="card-head"><div><div class="card-title">Dokumen tagihan & klaim</div><div class="card-subtitle">Satu transaksi RS, dokumen klaim terpisah per penjamin</div></div>' + U.badge(scheme ? scheme.short : "Dokumen", "slate") + '</div><div class="card-body">' +
+      '<div class="receipt covered"><div class="receipt-head"><strong>Kwitansi Utama RS</strong><span class="audit-id">MAIN-' + U.escapeHtml(episode.id) + '</span></div><div class="receipt-body"><div class="receipt-title">Total biaya pelayanan episode</div><div class="receipt-sub">Satu episode, satu total biaya rumah sakit</div><div class="receipt-amount">' + U.currency(summary.total) + '</div><div class="receipt-note">Kwitansi utama menjadi sumber yang sama untuk seluruh dokumen klaim penjamin. Bukan bukti penerimaan kas.</div><div class="receipt-actions"><button type="button" class="btn btn-sm btn-soft" data-action="print-main-invoice">' + U.icon("print", 14) + 'Cetak kwitansi utama</button></div></div></div>' +
+      '<div class="divider"></div><div class="receipt-grid">' + docs.map(function (doc) {
+        const payer = doc.payer || { name: "Penjamin " + doc.order, tone: "slate", badge: "?" };
+        const cls = doc.final ? "bpjs" : "covered";
+        return '<div class="receipt ' + cls + '"><div class="receipt-head"><strong>Klaim ' + U.escapeHtml(payer.name) + '</strong><span class="audit-id">' + U.escapeHtml(doc.claim ? doc.claim.id : "-") + '</span></div><div class="receipt-body"><div class="receipt-title">' + U.escapeHtml(doc.order === 1 ? "Dokumen klaim penjamin 1" : "Dokumen klaim penjamin " + doc.order) + '</div><div class="receipt-sub">' + U.escapeHtml(U.claimStatus(doc.status).label) + " · " + U.escapeHtml(doc.role === "supplementary" ? "Penjamin selisih" : doc.order === 1 ? "Penjamin utama" : "Penjamin lanjutan") + '</div>' +
+          '<div class="receipt-amount">' + U.currency(doc.submitted) + '</div><div class="receipt-note">Diajukan ' + U.currency(doc.submitted) + " · disetujui " + U.currency(doc.approved) + " · diterima " + U.currency(doc.paid) + (doc.pending > 0 ? " · pending " + U.currency(doc.pending) : "") + (doc.outstanding > 0 ? " · piutang " + U.currency(doc.outstanding) : "") + "</div></div></div>";
+      }).join("") + "</div>" +
+      '<div class="alert alert-amber mt-3">' + U.icon("alertTriangle", 18) + '<div><strong>Jangan membuat dua kwitansi utama</strong><span class="text-sm">Nilai ' + U.currency(summary.total) + ' tetap satu total biaya RS. Yang berbeda adalah nilai dan rincian klaim yang diajukan ke masing-masing penjamin. Nilai pengajuan, persetujuan, dan pembayaran aktual disimpan terpisah.</span></div></div>' +
+      "</div></div>";
+  }
+
   App.components = {
     payerLogo: payerLogo,
     avatar: avatar,
@@ -286,7 +324,9 @@
     stepper: stepper,
     donut: donut,
     infoRow: infoRow,
-    patientAvatar: patientAvatar
+    patientAvatar: patientAvatar,
+    coordinationSchemeCard: coordinationSchemeCard,
+    documentBreakdown: documentBreakdown
   };
   window.C = App.components;
 })();

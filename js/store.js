@@ -67,6 +67,16 @@
       if (!episode.coding) {
         episode.coding = { status: "pending", icd10: "", icd9: "", notes: "", verifiedBy: null, verifiedAt: null };
       }
+      if (!episode.coordinationScheme) {
+        episode.coordinationScheme = inferCoordinationScheme(episode).value;
+      }
+      if (episode.jknTariff === undefined || episode.jknTariff === null) {
+        episode.jknTariff = episode.coordinationScheme === "kapj"
+          ? Math.round(totalItems(episode) / 2)
+          : totalItems(episode);
+      }
+      const scheme = schemeByValue(episode.coordinationScheme);
+      if (!episode.regulationRef) episode.regulationRef = scheme ? scheme.regulation : "";
     });
   }
 
@@ -107,6 +117,93 @@
 
   function payerById(id) {
     return getPayers().find(function (payer) { return payer.id === id; }) || null;
+  }
+
+  function getSchemes() {
+    return window.SIMRS_CONST.COORDINATION_SCHEMES || [];
+  }
+
+  function schemeByValue(value) {
+    return getSchemes().find(function (scheme) { return scheme.value === value; }) || null;
+  }
+
+  function inferCoordinationScheme(episode) {
+    if (!episode) return schemeByValue("self");
+    const first = getPayerForOrder(episode, 1);
+    const second = getPayerForOrder(episode, 2);
+    const payers = [first, second].filter(Boolean);
+    const hasBpjs = payers.some(function (payer) { return payer.kind === "bpjs"; });
+    const hasJr = payers.some(function (payer) { return payer.id === "jr"; });
+    if (hasJr) return schemeByValue("jasa_raharja");
+    if (first && first.kind === "bpjs" && second) return schemeByValue("kapj");
+    if (first && first.kind === "bpjs") return schemeByValue("jkn");
+    if (first && first.id === "corp") return schemeByValue("self");
+    if (first) return schemeByValue("private");
+    if (hasBpjs) return schemeByValue("jkn");
+    return schemeByValue("self");
+  }
+
+  function coordinationScheme(episode) {
+    if (!episode) return schemeByValue("jkn") || { value: "jkn", label: "JKN Reguler", short: "JKN", kapj: false, regulation: "", summary: "", priority: [] };
+    return schemeByValue(episode.coordinationScheme) || inferCoordinationScheme(episode) || schemeByValue("self");
+  }
+
+  function kapjBreakdown(episode) {
+    const scheme = coordinationScheme(episode);
+    if (!scheme || !scheme.kapj) return null;
+    const rules = window.SIMRS_CONST.KAPJ_RULES || {};
+    const total = totalItems(episode);
+    const jknTariff = Number(episode.jknTariff || 0) || Number(rules.defaultJknTariff || 0);
+    const bpjsShare = Math.round(jknTariff * Number(rules.bpjsShare || 0.75));
+    const insuranceCap = Math.round(jknTariff * Number(rules.maxInsuranceShare || 1.75));
+    const maxHospitalBill = Math.round(jknTariff * Number(rules.maxHospitalBill || 2.5));
+    const insuranceShare = Math.max(0, Math.min(total - bpjsShare, insuranceCap));
+    const excess = Math.max(0, total - maxHospitalBill);
+    const uncovered = Math.max(0, total - bpjsShare - insuranceShare);
+    return {
+      scheme: scheme,
+      total: total,
+      jknTariff: jknTariff,
+      bpjsShare: bpjsShare,
+      insuranceCap: insuranceCap,
+      insuranceShare: insuranceShare,
+      maxHospitalBill: maxHospitalBill,
+      excess: excess,
+      uncovered: uncovered,
+      withinCap: total <= maxHospitalBill
+    };
+  }
+
+  function documentSummary(episode) {
+    const total = totalItems(episode);
+    const settlement = getSettlement(episode);
+    const documents = ((episode && episode.guarantors) || []).map(function (guarantor) {
+      const payer = payerById(guarantor.payerId);
+      const claim = getClaim(episode, guarantor.order);
+      const final = isClaimFinal(claim);
+      const submitted = claim ? Number(claim.submittedAmount || 0) : 0;
+      const approved = final ? Number(claim.approvedAmount || 0) : 0;
+      const paid = paidForClaim(episode, guarantor.order);
+      return {
+        order: guarantor.order,
+        role: guarantor.role,
+        payer: payer,
+        claim: claim,
+        final: final,
+        status: claim ? claim.status : "not_started",
+        submitted: submitted,
+        approved: approved,
+        pending: final ? Math.max(0, submitted - approved) : 0,
+        paid: paid,
+        outstanding: Math.max(0, approved - paid)
+      };
+    });
+    return {
+      total: total,
+      documents: documents,
+      settlement: settlement,
+      patient: settlement.patient
+    };
   }
 
   function userById(id) {
@@ -347,6 +444,8 @@
 
   function availableItemsForClaim(episode, order) {
     if (!episode) return [];
+    const scheme = coordinationScheme(episode);
+    if (scheme && scheme.kapj) return (episode.items || []).slice();
     if (Number(order) === 1) return (episode.items || []).slice();
     const previous = (episode.claims || []).filter(function (claim) {
       return Number(claim.order) < Number(order);
@@ -360,6 +459,13 @@
   }
 
   function itemAllocation(episode, item) {
+    const scheme = coordinationScheme(episode);
+    if (scheme && scheme.kapj) {
+      if (!allClaimsFinal(episode)) {
+        return { status: "pending", label: "KAPJ — menunggu verifikasi", tone: "slate" };
+      }
+      return { status: "kapj", label: "KAPJ — BPJS + asuransi", tone: "teal" };
+    }
     const claims = episode.claims || [];
     for (let i = 0; i < claims.length; i += 1) {
       const claim = claims[i];
@@ -521,6 +627,12 @@
     getUsers: getUsers,
     getPayers: getPayers,
     payerById: payerById,
+    getSchemes: getSchemes,
+    schemeByValue: schemeByValue,
+    inferCoordinationScheme: inferCoordinationScheme,
+    coordinationScheme: coordinationScheme,
+    kapjBreakdown: kapjBreakdown,
+    documentSummary: documentSummary,
     userById: userById,
     login: login,
     logout: logout,
