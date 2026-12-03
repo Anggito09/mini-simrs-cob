@@ -418,13 +418,10 @@
       '<div class="card-body">' +
       '<div class="finance-flow">' +
       financeFlowRow("Total tagihan", data.total, data.total, "blue", "receipt", data.episodes.length + " episode dalam laporan") +
-      financeFlowRow("Nilai diajukan", data.submitted, data.total, "violet", "filecheck", "Nilai yang diajukan ke penjamin") +
       financeFlowRow("Disetujui penjamin", data.approved, data.total, "teal", "circleCheck", "Nilai yang telah disetujui penjamin") +
       financeFlowRow("Dana diterima", data.received, data.total, "teal", "wallet", "Penerimaan aktual yang sudah tercatat") +
       financeFlowRow("Piutang berjalan", data.receivable, data.total, "amber", "clock", "Disetujui belum dibayar + sisa tidak diakui") +
-      financeFlowRow("Menunggu klaim final", data.waiting, data.total, "slate", "alertTriangle", "Belum memiliki keputusan akhir") +
       "</div>" +
-      '<div class="finance-flow-note">' + U.icon("info", 15) + '<span>Rumus saldo: total tagihan ' + U.currency(data.total) + " - disetujui " + U.currency(data.approved) + " = " + U.currency(Math.max(0, data.total - data.approved)) + ".</span></div>" +
       "</div></div>";
   }
 
@@ -445,8 +442,8 @@
   }
 
   function financeEpisodeTable(data) {
-    return '<div class="card finance-card"><div class="card-head"><div><div class="card-title">Rincian keuangan per episode</div><div class="card-subtitle">Konsolidasi tagihan, persetujuan, penerimaan, dan piutang</div></div><span class="pill">' + U.icon("list", 14) + data.rows.length + " episode" + '</span></div>' +
-      '<div class="table-wrap"><table class="data-table finance-table"><thead><tr><th>Episode / Pasien</th><th>Tanggal</th><th>Penjamin</th><th>Total tagihan</th><th>Disetujui</th><th>Diterima</th><th>Piutang</th><th>Status</th><th></th></tr></thead><tbody>' +
+    return '<div class="card finance-card"><div class="card-head"><div><div class="card-title">Rincian keuangan per episode</div><div class="card-subtitle">Tagihan, persetujuan, dan penerimaan per episode</div></div><span class="pill">' + U.icon("list", 14) + data.rows.length + " episode" + '</span></div>' +
+      '<div class="table-wrap"><table class="data-table finance-table"><thead><tr><th>Episode / Pasien</th><th>Penjamin</th><th>Total tagihan</th><th>Disetujui</th><th>Diterima</th><th>Status</th><th></th></tr></thead><tbody>' +
       (data.rows.length ? data.rows.map(function (row) {
         const episode = row.episode;
         const settlement = row.settlement;
@@ -454,22 +451,16 @@
           const payer = Store.payerById(guarantor.payerId);
           return U.badge(payer ? payer.short : guarantor.payerId, payer ? payer.tone : "slate", false);
         }).join(" ");
-        const episodePending = U.sum((episode.claims || []).filter(function (claim) { return Store.isClaimFinal(claim); }), function (claim) {
-          return Math.max(Number(claim.pendingAmount || 0), Math.max(0, Number(claim.submittedAmount || 0) - Number(claim.approvedAmount || 0)));
-        });
-        const receivable = settlement.totalReceivable + episodePending;
         return '<tr><td><div class="finance-patient">' + C.avatar(episode.patient.name, "sm") + '<div><strong>' + U.escapeHtml(episode.patient.name) + '</strong><span>' + U.escapeHtml(episode.id + " · " + episode.patient.rm) + "</span></div></div></td>" +
-          '<td class="nowrap">' + U.escapeHtml(U.formatDate(episode.admission.date)) + "</td>" +
           "<td>" + payers + "</td>" +
           '<td class="strong nowrap">' + U.currency(settlement.total) + "</td>" +
           '<td class="nowrap">' + U.currency(settlement.approved) + "</td>" +
           '<td class="nowrap" style="color:var(--teal-700);font-weight:700">' + U.currency(row.received) + "</td>" +
-          '<td class="nowrap ' + (receivable > 0 ? "finance-outstanding" : "muted") + '">' + U.currency(receivable) + "</td>" +
           "<td>" + U.badge(row.status.label, row.status.tone) + "</td>" +
           '<td class="actions"><button class="btn btn-sm" data-action="select-episode-go" data-episode="' + episode.id + '" data-route="billing">Buka</button></td></tr>';
-      }).join("") : '<tr><td colspan="9">' + C.emptyState("receipt", "Belum ada episode", "Laporan akan terisi setelah episode dan biaya layanan dibuat.") + "</td></tr>") +
+      }).join("") : '<tr><td colspan="7">' + C.emptyState("receipt", "Belum ada episode", "Laporan akan terisi setelah episode dan biaya layanan dibuat.") + "</td></tr>") +
       "</tbody>" +
-      (data.rows.length ? '<tfoot><tr><td colspan="3">Total konsolidasi</td><td>' + U.currency(data.total) + "</td><td>" + U.currency(data.approved) + "</td><td>" + U.currency(data.received) + "</td><td>" + U.currency(data.receivable) + '</td><td colspan="2"></td></tr></tfoot>' : "") +
+      (data.rows.length ? '<tfoot><tr><td colspan="2">Total konsolidasi</td><td>' + U.currency(data.total) + "</td><td>" + U.currency(data.approved) + "</td><td>" + U.currency(data.received) + '</td><td colspan="2"></td></tr></tfoot>' : "") +
       "</table></div></div>";
   }
 
@@ -502,19 +493,20 @@
     const receivableRate = data.total ? U.percent(data.receivable, data.total) : 0;
     return C.pageHeader(
       "Laporan keuangan",
-      "Konsolidasi tagihan, persetujuan penjamin, penerimaan kas, piutang, dan saldo yang belum final.",
-      '<button class="btn" data-action="export-finance">' + U.icon("download", 15) + 'Ekspor CSV</button><button class="btn" data-action="guide">' + U.icon("help", 15) + "Panduan laporan</button>",
-      "Laporan konsolidasi · " + U.formatDateLong(new Date())
+      "Ringkasan tagihan, persetujuan penjamin, dan penerimaan kas.",
+      '<button class="btn" data-action="export-finance">' + U.icon("download", 15) + 'Ekspor CSV</button>',
+      "Per " + U.formatDateLong(new Date())
     ) +
-      financeReportMeta(data) +
       '<div class="finance-kpi-grid">' +
       financeMetricCard("Total tagihan", U.currency(data.total), data.episodes.length + " episode &middot; " + data.claimCount + " klaim", U.icon("receipt", 18), "blue", true, null) +
       financeMetricCard("Nilai disetujui", U.currency(data.approved), "Dari total tagihan berjalan", U.icon("circleCheck", 18), "teal", false, approvedRate) +
       financeMetricCard("Dana diterima", U.currency(data.received), "Penerimaan aktual tercatat", U.icon("wallet", 18), "teal", false, collectionRate) +
       financeMetricCard("Saldo belum selesai", U.currency(data.receivable), "Termasuk pending " + U.currency(data.pending), U.icon("clock", 18), "amber", false, receivableRate) +
       "</div>" +
-      '<div class="finance-report-grid">' + financeFlowCard(data) + financeCategoryCard(data) + "</div>" +
-      '<div class="finance-report-grid finance-report-grid-wide">' + financeEpisodeTable(data) + '<aside class="side-stack">' + financeReconciliationCard(data) + financeMethodCard(data) + "</aside></div>";
+      '<div class="dashboard-stack">' +
+      financeFlowCard(data) +
+      financeEpisodeTable(data) +
+      "</div>";
   };
 
   function optionPayers(selected) {

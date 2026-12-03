@@ -1261,6 +1261,11 @@ svg {
 .finance-report-grid-wide { grid-template-columns: minmax(0, 1.65fr) minmax(300px, 0.7fr); }
 .finance-card { min-width: 0; }
 
+.dashboard-stack {
+  display: grid;
+  gap: 18px;
+}
+
 .finance-flow {
   display: grid;
   gap: 14px;
