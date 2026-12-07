@@ -407,13 +407,13 @@
   }
 
   function medicationSheet(entries, episode, date) {
-    const day = dayNumber(episode, date);
+    const dateLabel = U.formatDate(date);
     const minRows = Math.max(5, entries.length);
     let rows = "";
     for (let index = 0; index < minRows; index++) {
       const entry = entries[index];
       if (!entry) {
-        rows += '<tr><td class="fs-med-no">' + (index + 1) + '</td><td class="fs-med-name">-</td><td class="fs-med-day">Hari ' + day + "</td>" +
+        rows += '<tr><td class="fs-med-no">' + (index + 1) + '</td><td class="fs-med-name">-</td><td class="fs-med-day">' + U.escapeHtml(dateLabel) + "</td>" +
           HOUR_ORDER.map(function () { return '<td class="fs-sheet-cell"></td>'; }).join("") + '<td class="fs-med-actions"></td></tr>';
         continue;
       }
@@ -422,7 +422,8 @@
       const summary = notes ? notes : vitalSummary(entry);
       rows += '<tr><td class="fs-med-no">' + (index + 1) + "</td>" +
         '<td class="fs-med-name">' + U.escapeHtml(summary || "-") + "</td>" +
-        '<td class="fs-med-day">Hari ' + day + "</td>" +
+        '<td class="fs-med-day">' + U.escapeHtml(U.formatDate(entry.date || date)) +
+        (entry.time ? '<span class="fs-med-time">' + U.escapeHtml(entry.time) + "</span>" : "") + "</td>" +
         HOUR_ORDER.map(function (item) {
           if (item === hour) {
             return '<td class="fs-sheet-cell has-data"><span class="fs-mark" title="' + U.escapeAttr(entry.time) + '">●</span></td>';
@@ -437,7 +438,7 @@
     return '<div class="fs-sheet-block fs-med-block">' +
       '<div class="fs-med-title">Catatan Pengobatan</div>' +
       '<table class="fs-sheet-table fs-med-table"><thead><tr>' +
-      '<th class="fs-med-no">NO</th><th class="fs-med-name">NAMA OBAT / KEKUATAN / RUTE</th><th class="fs-med-day">HARI</th>' +
+      '<th class="fs-med-no">NO</th><th class="fs-med-name">NAMA OBAT / KEKUATAN / RUTE</th><th class="fs-med-day">TANGGAL / JAM</th>' +
       hourHeader(hourlyMap(entries)) + '<th class="fs-med-actions"></th></tr></thead><tbody>' + rows + "</tbody></table></div>";
   }
 
@@ -509,6 +510,17 @@
       '<button type="button" class="icon-btn danger" data-action="flowsheet-remove-ekg-photo" aria-label="Hapus foto EKG">' + U.icon("x", 14) + "</button>";
   }
 
+  function dateTimeSection(date, time, disabled) {
+    const off = disabled ? " disabled" : "";
+    return '<div class="form-section fs-datetime-section"><div class="form-section-title">' + U.icon("calendar", 15) + "Tanggal & Waktu Input</div>" +
+      '<div class="form-grid">' +
+      '<div class="form-group"><label class="field-label">Tanggal <span class="req">*</span></label>' +
+      '<input class="input" data-fs-date name="date" type="date" value="' + attr(date) + '" required' + off + "></div>" +
+      '<div class="form-group"><label class="field-label">Jam <span class="req">*</span></label>' +
+      '<input class="input" data-fs-time name="time" type="time" value="' + attr(time) + '" required' + off + "></div>" +
+      "</div></div>";
+  }
+
   function formHtml(episode, entry) {
     const v = (entry && entry.vitals) || {};
     const o = (entry && entry.output) || {};
@@ -533,9 +545,7 @@
 
       '<div class="fs-form-panel active" data-panel="1">' +
 
-      '<div class="form-section"><div class="form-section-title">' + U.icon("calendar", 15) + "Tanggal & Waktu Input</div>" +
-      '<div class="form-grid"><div class="form-group"><label class="field-label" for="fs-date">Tanggal <span class="req">*</span></label><input class="input" id="fs-date" name="date" type="date" value="' + attr(date) + '" required></div>' +
-      '<div class="form-group"><label class="field-label" for="fs-time">Jam <span class="req">*</span></label><input class="input" id="fs-time" name="time" type="time" value="' + attr(time) + '" required></div></div></div>' +
+      dateTimeSection(date, time, false) +
 
       '<div class="form-section"><div class="form-section-title">' + U.icon("heart", 15) + "Tanda Vital</div>" +
       '<div class="form-grid four">' +
@@ -588,13 +598,14 @@
 
       '<div class="fs-form-panel" data-panel="2">' +
 
+      dateTimeSection(date, time, true) +
+
       '<div class="form-section"><div class="form-section-title">' + U.icon("activity", 15) + "EKG Monitoring / Gambaran EKG</div>" +
       '<div class="form-grid">' +
-      '<div class="form-group"><label class="field-label" for="fs-ekg">Gambaran EKG</label><select class="select" id="fs-ekg" name="ekg">' + optionList(EKG_OPTIONS, v.ekg || "") + "</select></div>" +
-      '<div class="form-group"><label class="field-label" for="fs-ekg-photo">Upload Foto EKG</label>' +
-      '<input class="input fs-file" id="fs-ekg-photo" type="file" accept="image/*" data-action="flowsheet-ekg-photo">' +
+      '<div class="form-group span-2"><label class="field-label" for="fs-ekg">Gambaran EKG</label>' +
+      '<input class="input" id="fs-ekg" name="ekg" list="fs-ekg-options" value="' + attr(v.ekg) + '" placeholder="Contoh: Sinus rhythm">' +
+      '<datalist id="fs-ekg-options">' + EKG_OPTIONS.filter(Boolean).map(function (item) { return '<option value="' + U.escapeAttr(item) + '"></option>'; }).join("") + "</datalist></div>" +
       '<input type="hidden" name="ekgPhoto" id="fs-ekg-photo-data" value="' + attr(v.ekgPhoto) + '">' +
-      '<div class="fs-photo-preview" id="fs-ekg-photo-preview">' + photoPreviewHtml(v.ekgPhoto) + "</div></div>" +
       "</div></div>" +
 
       '<div class="form-section"><div class="form-section-title">' + U.icon("activity", 15) + "Parameter Khusus</div>" +
@@ -635,6 +646,7 @@
       "</div>" +
 
       '<div class="fs-form-panel" data-panel="3">' +
+      dateTimeSection(date, time, true) +
       '<div class="form-section"><div class="form-section-title">' + U.icon("activity", 15) + "Abdomen & Sedasi</div>" +
       '<div class="form-grid three">' +
       '<div class="form-group"><label class="field-label" for="fs-abdomen">Lingkar Perut (cm)</label><input class="input" id="fs-abdomen" name="abdominalCircumference" type="number" min="0" step="0.5" value="' + attr(v.abdominalCircumference) + '" placeholder="Lingkar Perut"></div>' +
@@ -644,6 +656,7 @@
       "</div>" +
 
       '<div class="fs-form-panel" data-panel="4">' +
+      dateTimeSection(date, time, true) +
       '<div class="form-section"><div class="fs-repeat-head"><div class="form-section-title">' + U.icon("route", 15) + "Hemodialisa</div>" +
       '<button type="button" class="btn btn-primary" data-action="flowsheet-add-hemodialisa">' + U.icon("plus", 15) + "Tambah Hemodialisa</button></div>" +
       '<div class="fs-repeat-cols"><span>Waktu</span><span>Volume (ml)</span><span>Keterangan</span><span></span></div>' +
@@ -894,6 +907,14 @@
     removeRepeatRow: function (button) {
       const row = button.closest("[data-repeat-row]");
       if (row) row.remove();
+    },
+    syncDateTime: function (source) {
+      const form = source && source.closest ? source.closest("form") : null;
+      if (!form) return;
+      const selector = source.hasAttribute("data-fs-date") ? "[data-fs-date]" : "[data-fs-time]";
+      form.querySelectorAll(selector).forEach(function (input) {
+        if (input !== source) input.value = source.value;
+      });
     },
     readEkgPhoto: function (input) {
       const file = input && input.files && input.files[0];

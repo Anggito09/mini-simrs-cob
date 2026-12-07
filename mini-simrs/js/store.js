@@ -2,6 +2,7 @@
   "use strict";
 
   const STORAGE_KEY = "periksa-simrs-cob-v1";
+  const FLOWSHEET_RESET_KEY = "periksa-simrs-flowsheet-empty-v1";
   const FINAL_STATUSES = ["verified", "partial", "approved", "rejected"];
 
   const ROLE_ACTIONS = {
@@ -28,6 +29,19 @@
     return JSON.parse(JSON.stringify(value));
   }
 
+  function applyFlowsheetReset() {
+    try {
+      if (window.localStorage.getItem(FLOWSHEET_RESET_KEY)) return false;
+      window.localStorage.setItem(FLOWSHEET_RESET_KEY, "1");
+    } catch (error) {
+      return false;
+    }
+    (state.episodes || []).forEach(function (episode) {
+      if (episode && episode.flowsheet) episode.flowsheet.entries = [];
+    });
+    return true;
+  }
+
   function load() {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -36,6 +50,7 @@
         if (parsed && parsed.version === 1 && Array.isArray(parsed.episodes)) {
           state = parsed;
           ensureStateShape();
+          if (applyFlowsheetReset()) save();
           return state;
         }
       }
@@ -43,6 +58,7 @@
       console.warn("State demo tidak dapat dibaca, memuat data awal.", error);
     }
     state = window.createSeedState();
+    applyFlowsheetReset();
     save();
     return state;
   }

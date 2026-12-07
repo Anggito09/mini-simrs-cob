@@ -1766,7 +1766,13 @@
       const form = actionEl.closest("form");
       if (form) {
         form.querySelectorAll(".fs-form-tab").forEach(function (button) { button.classList.toggle("active", Number(button.dataset.tab) === tab); });
-        form.querySelectorAll(".fs-form-panel").forEach(function (panel) { panel.classList.toggle("active", Number(panel.dataset.panel) === tab); });
+        form.querySelectorAll(".fs-form-panel").forEach(function (panel) {
+          const active = Number(panel.dataset.panel) === tab;
+          panel.classList.toggle("active", active);
+          panel.querySelectorAll("[data-fs-date], [data-fs-time]").forEach(function (input) {
+            input.disabled = !active;
+          });
+        });
       }
       return;
     }
@@ -1866,6 +1872,10 @@
     }
     if (target.matches("[data-action='flowsheet-ekg-photo']")) {
       if (App.flowsheet) App.flowsheet.readEkgPhoto(target);
+      return;
+    }
+    if (target.matches("[data-fs-date], [data-fs-time]")) {
+      if (App.flowsheet) App.flowsheet.syncDateTime(target);
       return;
     }
     if (target.id === "reg-cob") {

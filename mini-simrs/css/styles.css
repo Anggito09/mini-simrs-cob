@@ -4806,7 +4806,14 @@ svg {
   white-space: normal !important;
 }
 .fs-med-day {
-  width: 64px;
+  width: 96px;
+}
+.fs-med-time {
+  display: block;
+  color: var(--muted-2);
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 1.2;
 }
 .fs-med-actions {
   width: 64px;
