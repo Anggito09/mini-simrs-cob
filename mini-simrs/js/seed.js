@@ -443,7 +443,7 @@
 
   function buildSampleFlowsheet(episode, date, dayIndex) {
     const day = date || (episode && episode.admission && episode.admission.date) || U.todayISO();
-    const phase = Math.max(0, Math.min(2, Number(dayIndex) || 0));
+    const phase = Math.max(0, Math.min(3, Number(dayIndex) || 0));
     const suffix = String((episode && episode.id) || "").replace(/[^0-9]/g, "").slice(-6) || "000001";
     const times = ["06:00", "08:00", "10:00", "12:00", "14:00", "16:00", "18:00", "20:00", "22:00", "00:00", "02:00", "04:00"];
     const profiles = [
@@ -530,27 +530,61 @@
           "Cek darah rutin pagi",
           "Pasien tidur tenang, tidak ada keluhan"
         ]
+      },
+      {
+        sbp: [92, 84, 78, 72, 68, 64, 60, 58, 54, 48, 38, 0],
+        dbp: [54, 48, 44, 40, 38, 36, 34, 32, 30, 28, 20, 0],
+        pulse: [128, 136, 142, 148, 152, 150, 144, 132, 118, 92, 44, 0],
+        temp: [38.7, 38.9, 39.0, 38.9, 38.7, 38.4, 38.0, 37.4, 36.8, 36.0, 35.2, 34.0],
+        rr: [32, 26, 28, 30, 32, 34, 36, 34, 30, 24, 10, 0],
+        spo2: [88, 92, 90, 88, 85, 82, 78, 72, 64, 52, 38, 0],
+        cvp: [4, 5, 6, 7, 8, 9, 10, 11, 12, 10, 8, 0],
+        pain: [6, 6, 5, 5, 4, 4, 3, 3, 2, 1, 0, 0],
+        abd: [96, 98, 100, 102, 104, 105, 106, 108, 110, 112, 114, 114],
+        sed: ["4", "6", "6", "6", "6", "6", "6", "6", "6", "6", "6", "6"],
+        urine: [20, 10, 5, 5, 0, 0, 0, 0, 0, 0, 0, 0],
+        drain: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        notes: [
+          "Dyspnea berat, RR 32, SpO2 88% dengan NRM 15 LPM",
+          "Re-intubasi emergensi ETT 7,5; ventilator PC 20/PEEP 8/FiO2 100%",
+          "Norepinefrin 0,2 mcg/kgBB/menit; MAP 60 mmHg",
+          "AGD: pH 7,08 pCO2 62 pO2 68 HCO3 18; asidosis metabolik berat",
+          "Oliguria, urine 5 ml/jam; evaluasi cairan dan perfusi",
+          "DIC: trombosit 88, INR 2,4; perdarahan GI 250 ml",
+          "Transfusi PRC 2 kantong dan FFP 2 kantong",
+          "Diskusi keluarga: DNR, fokus kenyamanan pasien",
+          "Vasopressor dinaikkan; akral dingin, mottling",
+          "Bradikardi 44x/menit, SpO2 38%, tidak responsif",
+          "Henti napas, asistol; resusitasi tidak dilakukan sesuai DNR",
+          "Pasien meninggal 04:20; keluarga mendampingi"
+        ]
       }
     ];
     const p = profiles[phase];
 
     return times.map(function (time, index) {
-      const ventilated = phase === 0 || (phase === 1 && index < 2);
-      const ventType = ventilated ? "Ventilator" : (phase === 2 && index >= 8 ? "Room air" : "Nasal kanul");
-      const fio2 = ventilated
-        ? (phase === 0 ? (index < 6 ? "40%" : "35%") : "35%")
-        : (phase === 1 ? (index < 8 ? "3 LPM" : "2 LPM") : (index >= 8 ? "-" : "2 LPM"));
-      const gcsE = phase === 0 ? 3 : (phase === 1 && index < 2 ? 3 : 4);
-      const gcsM = phase === 0 ? 5 : (phase === 1 && index < 2 ? 5 : 6);
-      const gcsV = phase === 0 ? 1 : (phase === 1 && index < 2 ? 1 : (index < 4 ? 4 : 5));
-      const motor = phase === 0 || (phase === 1 && index < 2) ? "4" : "5";
-      const bab = phase > 0 && index === 6 ? 100 : 0;
+      const dying = phase === 3;
+      const ventilated = phase === 0 || (phase === 1 && index < 2) || (dying && index >= 1);
+      const ventType = dying
+        ? (index >= 1 ? "Ventilator" : "HFNC")
+        : (ventilated ? "Ventilator" : (phase === 2 && index >= 8 ? "Room air" : "Nasal kanul"));
+      const fio2 = dying
+        ? (index >= 1 ? "100%" : "15 LPM")
+        : (ventilated
+          ? (phase === 0 ? (index < 6 ? "40%" : "35%") : "35%")
+          : (phase === 1 ? (index < 8 ? "3 LPM" : "2 LPM") : (index >= 8 ? "-" : "2 LPM")));
+      const gcsE = dying ? (index === 0 ? 3 : 1) : (phase === 0 ? 3 : (phase === 1 && index < 2 ? 3 : 4));
+      const gcsM = dying ? (index === 0 ? 5 : (index >= 8 ? 2 : 4)) : (phase === 0 ? 5 : (phase === 1 && index < 2 ? 5 : 6));
+      const gcsV = dying ? (index === 0 ? 3 : 1) : (phase === 0 ? 1 : (phase === 1 && index < 2 ? 1 : (index < 4 ? 4 : 5)));
+      const motor = dying ? (index >= 8 ? "2" : (index >= 1 ? "4" : "5")) : (phase === 0 || (phase === 1 && index < 2) ? "4" : "5");
+      const bab = dying ? (index === 6 ? 100 : 0) : (phase > 0 && index === 6 ? 100 : 0);
       const hd = phase === 0 && index === 2 ? [{ time: "10:00", volume: 1200, note: "HD 4 jam, UF 1.200 ml" }] : [];
       let pd = [];
       if (phase === 0 && index === 0) pd = [{ time: "06:00", volume: 100, note: "Drain luka operasi" }];
       if (phase === 0 && index === 6) pd = [{ time: "18:00", volume: 75, note: "Drain luka operasi" }];
       if (phase === 1 && index === 1) pd = [{ time: "08:00", volume: 50, note: "Drain luka operasi" }];
       if (phase === 2 && index === 4) pd = [{ time: "14:00", volume: 25, note: "Drain luka operasi" }];
+      if (dying && index === 6) pd = [{ time: "18:00", volume: 250, note: "Perdarahan GI / melena" }];
 
       return {
         id: "FS-SAMPLE-" + suffix + "-D" + (phase + 1) + "-" + time.replace(":", ""),
@@ -574,44 +608,48 @@
           gcsE: gcsE,
           gcsM: gcsM,
           gcsV: gcsV,
-          capillary: 2,
-          consciousness: phase === 1 && index >= 2 ? "Compos mentis" : (phase === 2 ? "Compos mentis" : "Somnolen"),
-          ekg: phase === 0 && index < 6 ? "Sinus takikardi" : "Sinus rhythm",
+          capillary: dying ? (index === 0 ? 4 : 5) : 2,
+          consciousness: dying ? (index === 0 ? "Somnolen" : "Koma") : (phase === 1 && index >= 2 ? "Compos mentis" : (phase === 2 ? "Compos mentis" : "Somnolen")),
+          ekg: dying ? (index >= 10 ? "Asistol" : (index >= 7 ? "Bradikardi" : "Sinus takikardi")) : (phase === 0 && index < 6 ? "Sinus takikardi" : "Sinus rhythm"),
           ekgPhoto: "",
           iabp: "",
-          reflexLeft: "+",
-          reflexRight: "+"
+          reflexLeft: dying && index >= 8 ? "-" : "+",
+          reflexRight: dying && index >= 8 ? "-" : "+"
         },
         motor: { upperRight: motor, upperLeft: motor, lowerRight: motor, lowerLeft: motor },
         ventilation: {
           type: ventType,
-          peep: ventilated ? 5 : null,
-          rate: p.rr[index],
+          peep: ventilated ? (dying ? 8 : 5) : null,
+          rate: ventilated ? (dying ? 24 : p.rr[index]) : null,
           tidalVolume: ventilated ? 450 : null,
-          minuteVolume: ventilated ? Math.round(p.rr[index] * 450 / 100) / 10 : null,
+          minuteVolume: ventilated ? Math.round((dying ? 24 : p.rr[index]) * 450 / 100) / 10 : null,
           expiratoryTidalVolume: ventilated ? 450 : null,
           inspiratoryTime: ventilated ? 1.0 : null,
-          pp: ventilated ? 18 : null,
-          pressureFlow: ventilated ? "PC 18 / PEEP 5" : "",
+          pp: ventilated ? (dying ? 20 : 18) : null,
+          pressureFlow: ventilated ? (dying ? "PC 20 / PEEP 8" : "PC 18 / PEEP 5") : "",
           fio2: fio2,
           ettSize: "7,5",
           ettLimit: "22 cm",
-          intubationAt: U.todayISO(-2) + "T04:30",
-          extubationAt: phase > 0 ? U.todayISO(-1) + "T10:00" : ""
+          intubationAt: dying ? day + "T08:00" : U.todayISO(-2) + "T04:30",
+          extubationAt: dying ? "" : (phase > 0 ? U.todayISO(-1) + "T10:00" : "")
         },
-        intake: phase === 0
-          ? [{ name: "RL", volume: 125, hours: 2 }, { name: "NaCl 0.9%", volume: 125, hours: 2 }]
-          : [{ name: "RL", volume: 125, hours: 2 }, { name: "Ring AS", volume: 125, hours: 2 }],
-        ngt: phase === 0
+        intake: dying
+          ? [{ name: "NaCl 0.9%", volume: 50, hours: 2 }]
+          : (phase === 0
+            ? [{ name: "RL", volume: 125, hours: 2 }, { name: "NaCl 0.9%", volume: 125, hours: 2 }]
+            : [{ name: "RL", volume: 125, hours: 2 }, { name: "Ring AS", volume: 125, hours: 2 }]),
+        ngt: dying
           ? { name: "", volume: 0, hours: 0 }
-          : { name: "Olime", volume: index % 2 === 0 ? 100 : 0, hours: 2 },
+          : (phase === 0
+            ? { name: "", volume: 0, hours: 0 }
+            : { name: "Olime", volume: index % 2 === 0 ? 100 : 0, hours: 2 }),
         output: {
           urine: p.urine[index],
           drainWsd: p.drain[index],
           ngtVomit: 0,
           drain2: 0,
           bab: bab,
-          babNote: bab ? "Lembek" : "",
+          babNote: dying && bab ? "Melena" : (bab ? "Lembek" : ""),
           iwl: 40
         },
         hemodialisa: hd,
@@ -623,7 +661,7 @@
 
   function buildSampleLabs(episode, date, dayIndex) {
     const day = date || (episode && episode.admission && episode.admission.date) || U.todayISO();
-    const phase = Math.max(0, Math.min(2, Number(dayIndex) || 0));
+    const phase = Math.max(0, Math.min(3, Number(dayIndex) || 0));
     const suffix = String((episode && episode.id) || "").replace(/[^0-9]/g, "").slice(-6) || "000001";
     const panels = [
       [
@@ -637,6 +675,10 @@
       [
         { time: "06:00", results: { trombosit: 268, leukosit: 8.9, hematokrit: 40.2, hemoglobin: 13.6 } },
         { time: "18:00", results: { trombosit: 251, leukosit: 9.4, hematokrit: 39.4, hemoglobin: 13.2 } }
+      ],
+      [
+        { time: "06:00", results: { trombosit: 88, leukosit: 22.8, hematokrit: 28.5, hemoglobin: 8.9 } },
+        { time: "18:00", results: { trombosit: 64, leukosit: 26.4, hematokrit: 24.1, hemoglobin: 7.6 } }
       ]
     ];
     return panels[phase].map(function (panel, index) {

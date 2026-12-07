@@ -238,7 +238,11 @@
         traces += '<path d="' + path + '" fill="none" stroke="' + series.color + '" stroke-width="1.6" stroke-opacity="0.85" stroke-linecap="round" stroke-linejoin="round"/>';
       }
       plot.points.forEach(function (point) {
-        traces += '<g class="fs-point"><title>' + U.escapeHtml(series.label + " " + formatTick(point.value) + " " + series.unit + " · " + point.label) + "</title>" +
+        const labelY = point.y - 9 < padT + 8 ? point.y + 16 : point.y - 9;
+        const labelX = point.x < padL + 42 ? point.x - 4 : (point.x > padL + innerW - 42 ? point.x + 4 : point.x);
+        const anchor = point.x < padL + 42 ? "start" : (point.x > padL + innerW - 42 ? "end" : "middle");
+        traces += '<g class="fs-point" tabindex="0"><title>' + U.escapeHtml(series.label + " " + formatTick(point.value) + " " + series.unit + " · " + point.label) + "</title>" +
+          '<text class="fs-point-label" x="' + labelX.toFixed(1) + '" y="' + labelY.toFixed(1) + '" text-anchor="' + anchor + '">' + formatTick(point.value) + "</text>" +
           markerSvg(series.shape, point.x, point.y, series.color) + "</g>";
       });
       const latest = plot.points[plot.points.length - 1];
@@ -263,7 +267,7 @@
       '<text x="10" y="' + (padT + innerH / 2) + '" class="fs-vital-label" text-anchor="middle" transform="rotate(-90 10 ' + (padT + innerH / 2) + ')">TANDA VITAL</text>' +
       hourLabels + traces + hint +
       "</svg></div>" +
-      '<div class="fs-legend">' + legend + "</div>";
+      '<div class="fs-legend">' + legend + '<span class="fs-legend-hint">Klik titik grafik untuk melihat nilai</span></div>';
   }
 
   function monitorSheet(entries) {
@@ -438,13 +442,15 @@
       const hour = String(entry.time || "").slice(0, 2);
       const notes = entry.notes && String(entry.notes).trim();
       const summary = notes ? notes : vitalSummary(entry);
+      const tip = entry.time + " · " + (summary || "Catatan pengobatan");
       rows += '<tr><td class="fs-med-no">' + (index + 1) + "</td>" +
         '<td class="fs-med-name">' + U.escapeHtml(summary || "-") + "</td>" +
         '<td class="fs-med-day">' + U.escapeHtml(U.formatDate(entry.date || date)) +
         (entry.time ? '<span class="fs-med-time">' + U.escapeHtml(entry.time) + "</span>" : "") + "</td>" +
         HOUR_ORDER.map(function (item) {
           if (item === hour) {
-            return '<td class="fs-sheet-cell has-data"><span class="fs-mark" title="' + U.escapeAttr(entry.time) + '">●</span></td>';
+            return '<td class="fs-sheet-cell has-data"><span class="fs-mark" role="button" tabindex="0" data-action="flowsheet-med-dot" data-time="' +
+              U.escapeAttr(entry.time) + '" data-note="' + U.escapeAttr(summary || "Catatan pengobatan") + '" title="' + U.escapeAttr(tip) + '" aria-label="' + U.escapeAttr(tip) + '">●</span></td>';
           }
           return '<td class="fs-sheet-cell"></td>';
         }).join("") +

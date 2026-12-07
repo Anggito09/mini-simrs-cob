@@ -5771,3 +5771,47 @@ svg {
     display: table-header-group;
   }
 } 
+
+.fs-point {
+  cursor: pointer;
+  outline: none;
+}
+.fs-point-label {
+  opacity: 0;
+  fill: var(--navy-800);
+  stroke: #fff;
+  stroke-width: 3px;
+  paint-order: stroke;
+  stroke-linejoin: round;
+  transition: opacity 0.12s ease;
+  pointer-events: none;
+}
+.fs-point:hover .fs-point-label,
+.fs-point:focus .fs-point-label,
+.fs-point:focus-visible .fs-point-label,
+.fs-point.is-active .fs-point-label {
+  opacity: 1;
+}
+.fs-legend-hint {
+  margin-left: auto;
+  color: var(--muted-2);
+  font-size: 9.5px;
+  font-weight: 600;
+}
+.fs-mark {
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+.fs-mark:hover,
+.fs-mark:focus {
+  transform: scale(1.35);
+  outline: none;
+}
+@media print {
+  .fs-legend-hint {
+    display: none !important;
+  }
+  .fs-point-label {
+    opacity: 0 !important;
+  }
+}

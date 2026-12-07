@@ -1564,6 +1564,15 @@
   }
 
   function handleClick(event) {
+    const point = event.target.closest(".fs-point");
+    if (point) {
+      const active = point.classList.contains("is-active");
+      document.querySelectorAll(".fs-point.is-active").forEach(function (node) { node.classList.remove("is-active"); });
+      if (!active) point.classList.add("is-active");
+      return;
+    }
+    document.querySelectorAll(".fs-point.is-active").forEach(function (node) { node.classList.remove("is-active"); });
+
     const actionEl = event.target.closest("[data-action]");
     if (!actionEl) return;
     const action = actionEl.dataset.action;
@@ -1793,6 +1802,10 @@
       if (App.flowsheet) App.flowsheet.setPrintScope(actionEl.dataset.scope);
       return;
     }
+    if (action === "flowsheet-med-dot") {
+      C.toast(actionEl.dataset.note || "Catatan pengobatan", "info", "Catatan " + (actionEl.dataset.time || ""));
+      return;
+    }
     if (action === "edit-flowsheet-entry") {
       if (App.flowsheet) App.flowsheet.open(actionEl.dataset.id);
       return;
@@ -1992,6 +2005,22 @@
   }
 
   function handleKeydown(event) {
+    if (event.key === "Enter" || event.key === " ") {
+      const point = event.target.closest ? event.target.closest(".fs-point") : null;
+      if (point) {
+        const active = point.classList.contains("is-active");
+        document.querySelectorAll(".fs-point.is-active").forEach(function (node) { node.classList.remove("is-active"); });
+        if (!active) point.classList.add("is-active");
+        event.preventDefault();
+        return;
+      }
+      const medDot = event.target.closest ? event.target.closest("[data-action='flowsheet-med-dot']") : null;
+      if (medDot) {
+        medDot.click();
+        event.preventDefault();
+        return;
+      }
+    }
     if (event.key === "Escape" && App.ui.modal) C.closeModal();
     if (event.key === "Escape") toggleSidebar(false);
   }

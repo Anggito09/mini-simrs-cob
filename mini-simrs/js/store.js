@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = "periksa-simrs-cob-v1";
   const FLOWSHEET_RESET_KEY = "periksa-simrs-flowsheet-empty-v1";
-  const FLOWSHEET_SAMPLE_KEY = "periksa-simrs-flowsheet-sample-v2";
+  const FLOWSHEET_SAMPLE_KEY = "periksa-simrs-flowsheet-sample-v3";
   const SAMPLE_ENTRY_ID = /^(FS-SAMPLE-|FS-\d+-S\d+$)/;
   const SAMPLE_LAB_ID = /^(LAB-SAMPLE-|LAB-\d+-S\d+$)/;
   const FINAL_STATUSES = ["verified", "partial", "approved", "rejected"];
@@ -66,7 +66,7 @@
       return !SAMPLE_LAB_ID.test(String(result && result.id));
     });
 
-    [window.U.todayISO(-2), window.U.todayISO(-1), window.U.todayISO()].forEach(function (day, index) {
+    [window.U.todayISO(-3), window.U.todayISO(-2), window.U.todayISO(-1), window.U.todayISO()].forEach(function (day, index) {
       if (typeof window.buildSampleFlowsheet === "function") {
         episode.flowsheet.entries = episode.flowsheet.entries.concat(window.buildSampleFlowsheet(episode, day, index));
       }
