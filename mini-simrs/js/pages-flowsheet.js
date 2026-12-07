@@ -16,7 +16,7 @@
   const VENT_OPTIONS = ["", "Ventilator", "CPAP", "HFNC", "Nasal kanul", "Masker O2", "Room air"];
 
   const MONITOR_ROWS = [
-    { key: "ekg", label: "EKG MONITORING", unit: "" },
+    { key: "ekg", label: "EKG MONITORING / GAMBARAN EKG", unit: "" },
     { key: "cvp", label: "CVP MANOMETER / INVASIVE", unit: "cmH2O" },
     { key: "map", label: "MAP / ARTERI LINE", unit: "mmHg" },
     { key: "iabp", label: "IABP", unit: "" },
@@ -145,11 +145,6 @@
 
   function graphPaper(entries) {
     const list = orderedEntries(entries);
-    if (!list.length) {
-      return '<div class="flowsheet-chart-empty">' + U.icon("activity", 28) +
-        "<p>Belum ada data tanda vital pada tanggal ini.</p>" +
-        '<button class="btn btn-sm btn-primary mt-2" data-action="open-flowsheet-entry">' + U.icon("plus", 14) + "Tambah Data</button></div>";
-    }
 
     const HOURS = HOUR_ORDER.length;
     const hourW = 40;
@@ -245,6 +240,8 @@
         " <strong>" + formatTick(latest.value) + " " + U.escapeHtml(series.unit) + "</strong></span>";
     });
 
+    const hint = list.length ? "" : '<text x="' + (padL + innerW / 2) + '" y="' + (padT + innerH / 2) + '" class="fs-graph-hint" text-anchor="middle">Belum ada data — isi lewat "Tambah Data"</text>';
+
     return '<div class="flowsheet-chart-wrap"><svg viewBox="0 0 ' + W + " " + H + '" class="flowsheet-chart fs-graph-paper" role="img" aria-label="Grafik tanda vital">' +
       "<defs>" +
       '<pattern id="fs-gp-small" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="#e3edf2" stroke-width="0.7"/></pattern>' +
@@ -256,7 +253,7 @@
       '<rect x="' + padL + '" y="' + padT + '" width="' + innerW + '" height="' + innerH + '" fill="none" stroke="#b9cdd7" stroke-width="1.2"/>' +
       scales +
       '<text x="10" y="' + (padT + innerH / 2) + '" class="fs-vital-label" text-anchor="middle" transform="rotate(-90 10 ' + (padT + innerH / 2) + ')">TANDA VITAL</text>' +
-      hourLabels + traces +
+      hourLabels + traces + hint +
       "</svg></div>" +
       '<div class="fs-legend">' + legend + "</div>";
   }
@@ -270,12 +267,16 @@
         HOUR_ORDER.map(function (hour) {
           const entry = map[hour];
           const value = entry && entry.vitals ? entry.vitals[row.key] : "";
-          const has = value !== undefined && value !== null && value !== "";
+          const photo = row.key === "ekg" && entry && entry.vitals && entry.vitals.ekgPhoto ? entry.vitals.ekgPhoto : "";
+          const has = (value !== undefined && value !== null && value !== "") || Boolean(photo);
           if (!has) return '<td class="fs-sheet-cell">-</td>';
-          const numeric = typeof value === "number" || (String(value).trim() !== "" && !isNaN(Number(String(value).replace(",", "."))));
-          const text = numeric ? U.number(Number(String(value).replace(",", "."))) : U.escapeHtml(value);
+          const numeric = value !== undefined && value !== null && value !== "" &&
+            (typeof value === "number" || !isNaN(Number(String(value).replace(",", "."))));
+          const text = numeric ? U.number(Number(String(value).replace(",", "."))) : (value ? U.escapeHtml(value) : "");
           return '<td class="fs-sheet-cell has-data">' + text +
-            (row.unit ? '<span class="fs-lab-unit">' + U.escapeHtml(row.unit) + "</span>" : "") + "</td>";
+            (row.unit && value ? '<span class="fs-lab-unit">' + U.escapeHtml(row.unit) + "</span>" : "") +
+            (photo ? '<a class="fs-mon-photo-link" href="' + attr(photo) + '" target="_blank" rel="noopener" title="Lihat foto EKG"><img class="fs-mon-photo" src="' + attr(photo) + '" alt="Foto EKG" loading="lazy"></a>' : "") +
+            "</td>";
         }).join("") + "</tr>";
     }).join("");
     return '<div class="fs-sheet-block"><table class="fs-sheet-table fs-monitor-table"><thead>' + head + "</thead><tbody>" + body + "</tbody></table></div>";
@@ -498,6 +499,12 @@
       "</div>";
   }
 
+  function photoPreviewHtml(data) {
+    if (!data) return '<span class="fs-photo-empty">Belum ada foto EKG.</span>';
+    return '<a href="' + attr(data) + '" target="_blank" rel="noopener"><img src="' + attr(data) + '" alt="Foto EKG"></a>' +
+      '<button type="button" class="icon-btn danger" data-action="flowsheet-remove-ekg-photo" aria-label="Hapus foto EKG">' + U.icon("x", 14) + "</button>";
+  }
+
   function formHtml(episode, entry) {
     const v = (entry && entry.vitals) || {};
     const o = (entry && entry.output) || {};
@@ -544,7 +551,6 @@
       '<div class="form-group"><label class="field-label" for="fs-gcs-m">GCS — Motorik</label><select class="select" id="fs-gcs-m" name="gcsM">' + optionList(GCS_M, v.gcsM || "") + "</select></div>" +
       '<div class="form-group"><label class="field-label" for="fs-gcs-v">GCS — Verbal</label><select class="select" id="fs-gcs-v" name="gcsV">' + optionList(GCS_V, v.gcsV || "") + "</select></div>" +
       '<div class="form-group"><label class="field-label" for="fs-consciousness">Kesadaran</label><select class="select" id="fs-consciousness" name="consciousness">' + optionList(CONSCIOUSNESS_OPTIONS, v.consciousness || "") + "</select></div>" +
-      '<div class="form-group span-2"><label class="field-label" for="fs-ekg">EKG</label><select class="select" id="fs-ekg" name="ekg">' + optionList(EKG_OPTIONS, v.ekg || "") + "</select></div>" +
       '<div class="form-group span-2"><label class="field-label" for="fs-iabp">IABP</label><input class="input" id="fs-iabp" name="iabp" value="' + attr(v.iabp) + '" placeholder="IABP"></div>' +
       '<div class="form-group"><label class="field-label" for="fs-reflex-left">Reflex & Pupil — Kiri</label><input class="input" id="fs-reflex-left" name="reflexLeft" value="' + attr(v.reflexLeft) + '" placeholder="Kiri"></div>' +
       '<div class="form-group"><label class="field-label" for="fs-reflex-right">Reflex & Pupil — Kanan</label><input class="input" id="fs-reflex-right" name="reflexRight" value="' + attr(v.reflexRight) + '" placeholder="Kanan"></div>' +
@@ -577,6 +583,15 @@
       "</div>" +
 
       '<div class="fs-form-panel" data-panel="2">' +
+
+      '<div class="form-section"><div class="form-section-title">' + U.icon("activity", 15) + "EKG Monitoring / Gambaran EKG</div>" +
+      '<div class="form-grid">' +
+      '<div class="form-group"><label class="field-label" for="fs-ekg">Gambaran EKG</label><select class="select" id="fs-ekg" name="ekg">' + optionList(EKG_OPTIONS, v.ekg || "") + "</select></div>" +
+      '<div class="form-group"><label class="field-label" for="fs-ekg-photo">Upload Foto EKG</label>' +
+      '<input class="input fs-file" id="fs-ekg-photo" type="file" accept="image/*" data-action="flowsheet-ekg-photo">' +
+      '<input type="hidden" name="ekgPhoto" id="fs-ekg-photo-data" value="' + attr(v.ekgPhoto) + '">' +
+      '<div class="fs-photo-preview" id="fs-ekg-photo-preview">' + photoPreviewHtml(v.ekgPhoto) + "</div></div>" +
+      "</div></div>" +
 
       '<div class="form-section"><div class="form-section-title">' + U.icon("activity", 15) + "Parameter Khusus</div>" +
       '<div class="form-grid three">' +
@@ -688,6 +703,7 @@
       capillary: numOrNull(data.get("capillary")),
       consciousness: String(data.get("consciousness") || "").trim(),
       ekg: String(data.get("ekg") || "").trim(),
+      ekgPhoto: String(data.get("ekgPhoto") || ""),
       iabp: String(data.get("iabp") || "").trim(),
       reflexLeft: String(data.get("reflexLeft") || "").trim(),
       reflexRight: String(data.get("reflexRight") || "").trim()
@@ -874,6 +890,56 @@
     removeRepeatRow: function (button) {
       const row = button.closest("[data-repeat-row]");
       if (row) row.remove();
+    },
+    readEkgPhoto: function (input) {
+      const file = input && input.files && input.files[0];
+      if (!file) return;
+      if (file.type && file.type.indexOf("image/") !== 0) {
+        C.toast("File harus berupa gambar (JPG/PNG).", "error", "Format tidak didukung");
+        input.value = "";
+        return;
+      }
+      const hidden = document.getElementById("fs-ekg-photo-data");
+      const preview = document.getElementById("fs-ekg-photo-preview");
+      const reader = new FileReader();
+      reader.onload = function () {
+        const source = String(reader.result || "");
+        const img = new Image();
+        img.onload = function () {
+          let width = img.naturalWidth || img.width;
+          let height = img.naturalHeight || img.height;
+          const max = 720;
+          const ratio = Math.min(1, max / Math.max(width, height));
+          width = Math.max(1, Math.round(width * ratio));
+          height = Math.max(1, Math.round(height * ratio));
+          let data = source;
+          try {
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+            data = canvas.toDataURL("image/jpeg", 0.7);
+          } catch (error) {
+            data = source;
+          }
+          if (hidden) hidden.value = data;
+          if (preview) preview.innerHTML = photoPreviewHtml(data);
+        };
+        img.onerror = function () {
+          if (hidden) hidden.value = source;
+          if (preview) preview.innerHTML = photoPreviewHtml(source);
+        };
+        img.src = source;
+      };
+      reader.readAsDataURL(file);
+    },
+    removeEkgPhoto: function () {
+      const hidden = document.getElementById("fs-ekg-photo-data");
+      const preview = document.getElementById("fs-ekg-photo-preview");
+      const input = document.getElementById("fs-ekg-photo");
+      if (hidden) hidden.value = "";
+      if (input) input.value = "";
+      if (preview) preview.innerHTML = photoPreviewHtml("");
     }
   };
 

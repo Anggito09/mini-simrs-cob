@@ -1806,6 +1806,10 @@
       if (App.flowsheet) App.flowsheet.removeRepeatRow(actionEl);
       return;
     }
+    if (action === "flowsheet-remove-ekg-photo") {
+      if (App.flowsheet) App.flowsheet.removeEkgPhoto();
+      return;
+    }
   }
 
   function submitEklaim(order) {
@@ -1858,6 +1862,10 @@
     if (target.matches("[data-action='flowsheet-date-pick']")) {
       App.ui.flowsheetDate = target.value || null;
       render();
+      return;
+    }
+    if (target.matches("[data-action='flowsheet-ekg-photo']")) {
+      if (App.flowsheet) App.flowsheet.readEkgPhoto(target);
       return;
     }
     if (target.id === "reg-cob") {
