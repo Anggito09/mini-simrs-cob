@@ -1,0 +1,705 @@
+(function () {
+  "use strict";
+
+  const U = window.U;
+  const Store = window.Store;
+  const C = window.C;
+  const Pages = {};
+  App.pages = App.pages || {};
+
+  const FLUID_OPTIONS = ["", "Ring AS", "Olime", "Clinimix", "Clinoleic", "Clinoelic", "Putrolit", "Kidmin", "Pu 10%", "RL", "NaCl 0.9%", "Dextrose 5%"];
+  const CONSCIOUSNESS_OPTIONS = ["", "Compos mentis", "Somnolen", "Sopor", "Koma", "Delirium"];
+  const EKG_OPTIONS = ["", "Sinus rhythm", "Sinus takikardi", "Sinus bradikardi", "Atrial fibrilasi", "PVC", "Lainnya"];
+  const GCS_E = [["", "— Pilih —"], ["4", "4 — Spontan"], ["3", "3 — Suara"], ["2", "2 — Nyeri"], ["1", "1 — Tidak membuka"]];
+  const GCS_M = [["", "— Pilih —"], ["6", "6 — Mengikuti perintah"], ["5", "5 — Lokalisasi nyeri"], ["4", "4 — Menghindar"], ["3", "3 — Fleksi abnormal"], ["2", "2 — Ekstensi abnormal"], ["1", "1 — Tidak bergerak"]];
+  const GCS_V = [["", "— Pilih —"], ["5", "5 — Orientasi baik"], ["4", "4 — Bingung"], ["3", "3 — Kata tidak sesuai"], ["2", "2 — Suara tidak jelas"], ["1", "1 — Tidak bersuara"]];
+
+  const HOUR_ORDER = ["06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "00", "01", "02", "03", "04", "05"];
+
+  const SERIES = [
+    { key: "sbp", label: "Sistol", short: "Sistol", unit: "mmHg", color: "#c0392b", range: [80, 190], shape: "circle", get: function (e) { return e.vitals && e.vitals.sbp; } },
+    { key: "dbp", label: "Diastol", short: "Diastol", unit: "mmHg", color: "#e05a47", range: [40, 120], shape: "cross", get: function (e) { return e.vitals && e.vitals.dbp; } },
+    { key: "pulse", label: "Nadi", short: "Nadi", unit: "x/menit", color: "#1e8449", range: [50, 150], shape: "open", get: function (e) { return e.vitals && e.vitals.pulse; } },
+    { key: "temp", label: "Suhu", short: "Suhu", unit: "°C", color: "#2563eb", range: [35, 41], shape: "square", get: function (e) { return e.vitals && e.vitals.temp; } },
+    { key: "rr", label: "RR", short: "RR", unit: "x/menit", color: "#d97706", range: [8, 32], shape: "triangle", get: function (e) { return e.vitals && e.vitals.rr; } },
+    { key: "spo2", label: "SpO2", short: "SpO2", unit: "%", color: "#7c3aed", range: [88, 100], shape: "diamond", get: function (e) { return e.vitals && e.vitals.spo2; } }
+  ];
+
+  const LAB_PARAMS = [
+    { key: "trombosit", label: "Trombosit", unit: "10³/µL" },
+    { key: "leukosit", label: "Leukosit", unit: "10³/µL" },
+    { key: "hematokrit", label: "Hematokrit", unit: "%" },
+    { key: "hemoglobin", label: "Hemoglobin", unit: "g/dL" }
+  ];
+
+  function hourRank(entry) {
+    const hour = String(entry && entry.time ? entry.time : "").slice(0, 2);
+    const index = HOUR_ORDER.indexOf(hour);
+    return index === -1 ? 99 : index;
+  }
+
+  function orderedEntries(entries) {
+    return entries.slice().sort(function (a, b) {
+      const ra = hourRank(a);
+      const rb = hourRank(b);
+      if (ra !== rb) return ra - rb;
+      return String(a.time || "").localeCompare(String(b.time || ""));
+    });
+  }
+
+  function hourlyMap(entries) {
+    const map = {};
+    entries.forEach(function (entry) {
+      const hour = String(entry.time || "").slice(0, 2);
+      if (hour) map[hour] = entry;
+    });
+    return map;
+  }
+
+  function attr(value) {
+    return U.escapeAttr(value === null || value === undefined ? "" : value);
+  }
+
+  function valueOf(value) {
+    return value === null || value === undefined || value === "" ? "" : String(value);
+  }
+
+  function numOrNull(value) {
+    const text = String(value === undefined || value === null ? "" : value).trim();
+    if (text === "") return null;
+    const parsed = Number(text.replace(",", "."));
+    return isNaN(parsed) ? null : parsed;
+  }
+
+  function numOrZero(value) {
+    const parsed = numOrNull(value);
+    return parsed === null ? 0 : parsed;
+  }
+
+  function formatTick(value) {
+    const abs = Math.abs(value);
+    if (abs >= 1000) return U.number(Math.round(value));
+    if (abs >= 100) return String(Math.round(value));
+    return (Math.round(value * 10) / 10).toString().replace(".", ",");
+  }
+
+  function optionList(options, selected) {
+    return options.map(function (item) {
+      const value = Array.isArray(item) ? item[0] : item;
+      const label = Array.isArray(item) ? item[1] : item;
+      return '<option value="' + U.escapeAttr(value) + '"' + (String(selected) === String(value) ? " selected" : "") + ">" +
+        U.escapeHtml(label || "Pilih") + "</option>";
+    }).join("");
+  }
+
+  function markerSvg(shape, x, y, color) {
+    const px = x.toFixed(1);
+    const py = y.toFixed(1);
+    if (shape === "circle") return '<circle cx="' + px + '" cy="' + py + '" r="4.6" fill="' + color + '" stroke="#ffffff" stroke-width="1.4"/>';
+    if (shape === "open") return '<circle cx="' + px + '" cy="' + py + '" r="4.6" fill="#ffffff" stroke="' + color + '" stroke-width="2"/>';
+    if (shape === "cross") return '<path d="M' + (x - 4).toFixed(1) + " " + (y - 4).toFixed(1) + " L" + (x + 4).toFixed(1) + " " + (y + 4).toFixed(1) + " M" + (x + 4).toFixed(1) + " " + (y - 4).toFixed(1) + " L" + (x - 4).toFixed(1) + " " + (y + 4).toFixed(1) + '" stroke="' + color + '" stroke-width="2" stroke-linecap="round"/>';
+    if (shape === "square") return '<rect x="' + (x - 4).toFixed(1) + '" y="' + (y - 4).toFixed(1) + '" width="8" height="8" fill="' + color + '" stroke="#ffffff" stroke-width="1.2"/>';
+    if (shape === "triangle") return '<path d="M' + px + " " + (y - 5).toFixed(1) + " L" + (x + 5).toFixed(1) + " " + (y + 4).toFixed(1) + " L" + (x - 5).toFixed(1) + " " + (y + 4).toFixed(1) + ' Z" fill="' + color + '" stroke="#ffffff" stroke-width="1"/>';
+    return '<path d="M' + px + " " + (y - 5).toFixed(1) + " L" + (x + 5).toFixed(1) + " " + py + " L" + px + " " + (y + 5).toFixed(1) + " L" + (x - 5).toFixed(1) + " " + py + ' Z" fill="' + color + '" stroke="#ffffff" stroke-width="1"/>';
+  }
+
+  function legendSvg(shape, color) {
+    return '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">' + markerSvg(shape, 8, 8, color) + "</svg>";
+  }
+
+  function niceScale(values, fallback) {
+    let lo = fallback[0];
+    let hi = fallback[1];
+    values.forEach(function (value) {
+      if (value < lo) lo = value;
+      if (value > hi) hi = value;
+    });
+    if (hi - lo < 1e-9) hi = lo + 1;
+    const steps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500];
+    let step = steps[steps.length - 1];
+    for (let i = 0; i < steps.length; i++) {
+      if ((hi - lo) / steps[i] <= 5) { step = steps[i]; break; }
+    }
+    const min = Math.floor(lo / step) * step;
+    const max = Math.ceil(hi / step) * step;
+    const ticks = [];
+    for (let value = max; value >= min - 1e-9; value -= step) {
+      ticks.push(Math.round(value * 100) / 100);
+    }
+    return { min: min, max: max, ticks: ticks };
+  }
+
+  function graphPaper(entries) {
+    const list = orderedEntries(entries);
+    if (!list.length) {
+      return '<div class="flowsheet-chart-empty">' + U.icon("activity", 28) +
+        "<p>Belum ada data tanda vital pada tanggal ini.</p>" +
+        '<button class="btn btn-sm btn-primary mt-2" data-action="open-flowsheet-entry">' + U.icon("plus", 14) + "Tambah Data</button></div>";
+    }
+
+    const HOURS = HOUR_ORDER.length;
+    const hourW = 40;
+    const scaleW = 30;
+    const labelW = 20;
+    const padT = 50;
+    const padB = 56;
+    const padR = 18;
+    const padL = labelW + SERIES.length * scaleW + 10;
+    const innerW = hourW * HOURS;
+    const innerH = 400;
+    const W = padL + innerW + padR;
+    const H = padT + innerH + padB;
+    const bottom = padT + innerH;
+
+    function xAt(entry) {
+      const time = String(entry && entry.time ? entry.time : "");
+      const hour = time.slice(0, 2);
+      const rank = HOUR_ORDER.indexOf(hour);
+      if (rank === -1) return padL + innerW / 2;
+      const minutes = Math.min(Number(time.slice(3, 5)) || 0, 59);
+      const frac = 0.5 + (minutes / 60 - 0.5) * 0.7;
+      return padL + hourW * (rank + frac);
+    }
+
+    const plots = SERIES.map(function (series) {
+      const points = [];
+      list.forEach(function (entry) {
+        const raw = series.get(entry);
+        if (raw === null || raw === undefined || raw === "") return;
+        const value = Number(raw);
+        if (isNaN(value)) return;
+        points.push({ x: xAt(entry), value: value, label: entry.time || "" });
+      });
+      const scale = niceScale(points.map(function (point) { return point.value; }), series.range);
+      const span = scale.max - scale.min || 1;
+      points.forEach(function (point) {
+        point.y = padT + innerH - ((point.value - scale.min) / span) * innerH;
+      });
+      return { series: series, points: points, scale: scale };
+    });
+
+    let hourGrid = "";
+    let hourLabels = "";
+    for (let i = 0; i < HOURS; i++) {
+      const x = padL + hourW * i;
+      hourGrid += '<line x1="' + x + '" y1="' + padT + '" x2="' + x + '" y2="' + bottom + '" stroke="#d3e2ea" stroke-width="0.8"/>';
+      hourLabels += '<text x="' + (x + hourW / 2).toFixed(1) + '" y="' + (padT - 9) + '" class="fs-hour-label" text-anchor="middle">' + HOUR_ORDER[i] + "</text>";
+    }
+    hourGrid += '<line x1="' + (padL + innerW) + '" y1="' + padT + '" x2="' + (padL + innerW) + '" y2="' + bottom + '" stroke="#d3e2ea" stroke-width="0.8"/>';
+    for (let row = 1; row < 10; row++) {
+      const gy = padT + (innerH * row) / 10;
+      hourGrid += '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (padL + innerW) + '" y2="' + gy.toFixed(1) + '" stroke="#e6eff4" stroke-width="0.8"/>';
+    }
+
+    let scales = "";
+    plots.forEach(function (plot, index) {
+      const series = plot.series;
+      const left = labelW + index * scaleW;
+      const right = left + scaleW;
+      const centerX = left + scaleW / 2;
+      const nameY = padT - 9;
+      const span = plot.scale.max - plot.scale.min || 1;
+      scales += '<rect x="' + left + '" y="' + padT + '" width="' + scaleW + '" height="' + innerH + '" fill="#f7fbfd"/>';
+      scales += '<line x1="' + right + '" y1="' + padT + '" x2="' + right + '" y2="' + bottom + '" stroke="#d3e2ea" stroke-width="0.8"/>';
+      scales += '<text x="' + centerX.toFixed(1) + '" y="' + nameY + '" class="fs-scale-name" text-anchor="start" fill="' + series.color + '" transform="rotate(-90 ' + centerX.toFixed(1) + " " + nameY + ')">' + U.escapeHtml(series.short) + "</text>";
+      plot.scale.ticks.forEach(function (tick) {
+        const y = padT + innerH - ((tick - plot.scale.min) / span) * innerH;
+        scales += '<text x="' + (right - 5) + '" y="' + (y + 3).toFixed(1) + '" class="fs-scale-tick" text-anchor="end" fill="' + series.color + '">' + formatTick(tick) + "</text>";
+      });
+    });
+
+    let traces = "";
+    let legend = "";
+    plots.forEach(function (plot) {
+      const series = plot.series;
+      if (!plot.points.length) {
+        legend += '<span class="fs-legend-item">' + legendSvg(series.shape, series.color) + U.escapeHtml(series.label) + " <em>—</em></span>";
+        return;
+      }
+      if (plot.points.length > 1) {
+        const path = plot.points.map(function (point, index) {
+          return (index === 0 ? "M" : "L") + point.x.toFixed(1) + " " + point.y.toFixed(1);
+        }).join(" ");
+        traces += '<path d="' + path + '" fill="none" stroke="' + series.color + '" stroke-width="1.6" stroke-opacity="0.85" stroke-linecap="round" stroke-linejoin="round"/>';
+      }
+      plot.points.forEach(function (point) {
+        traces += '<g class="fs-point"><title>' + U.escapeHtml(series.label + " " + formatTick(point.value) + " " + series.unit + " · " + point.label) + "</title>" +
+          markerSvg(series.shape, point.x, point.y, series.color) + "</g>";
+      });
+      const latest = plot.points[plot.points.length - 1];
+      legend += '<span class="fs-legend-item">' + legendSvg(series.shape, series.color) + U.escapeHtml(series.label) +
+        " <strong>" + formatTick(latest.value) + " " + U.escapeHtml(series.unit) + "</strong></span>";
+    });
+
+    return '<div class="flowsheet-chart-wrap"><svg viewBox="0 0 ' + W + " " + H + '" class="flowsheet-chart fs-graph-paper" role="img" aria-label="Grafik tanda vital">' +
+      "<defs>" +
+      '<pattern id="fs-gp-small" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="#e3edf2" stroke-width="0.7"/></pattern>' +
+      '<pattern id="fs-gp-bold" width="50" height="50" patternUnits="userSpaceOnUse"><rect width="50" height="50" fill="url(#fs-gp-small)"/><path d="M 50 0 L 0 0 0 50" fill="none" stroke="#c3d6df" stroke-width="1.1"/></pattern>' +
+      "</defs>" +
+      '<rect x="' + padL + '" y="' + padT + '" width="' + innerW + '" height="' + innerH + '" fill="#fbfdfe"/>' +
+      '<rect x="' + padL + '" y="' + padT + '" width="' + innerW + '" height="' + innerH + '" fill="url(#fs-gp-bold)"/>' +
+      hourGrid +
+      '<rect x="' + padL + '" y="' + padT + '" width="' + innerW + '" height="' + innerH + '" fill="none" stroke="#b9cdd7" stroke-width="1.2"/>' +
+      scales +
+      '<text x="10" y="' + (padT + innerH / 2) + '" class="fs-vital-label" text-anchor="middle" transform="rotate(-90 10 ' + (padT + innerH / 2) + ')">TANDA VITAL</text>' +
+      hourLabels + traces +
+      "</svg></div>" +
+      '<div class="fs-legend">' + legend + "</div>";
+  }
+
+  function patientStrip(episode, date) {
+    const payer = Store.getPayerForOrder(episode, 1);
+    return '<div class="card flowsheet-patient"><div class="flowsheet-patient-inner">' +
+      C.patientAvatar(episode) +
+      '<div class="copy"><div class="flex items-center gap-2 flex-wrap"><h3>' + U.escapeHtml(episode.patient.name) + "</h3>" +
+      U.badge(episode.patient.gender, "slate") + U.badge(U.ageFromDob(episode.patient.birthDate), "blue") + "</div>" +
+      '<div class="patient-meta">' +
+      "<span>" + U.icon("file", 12) + "No. RM " + U.escapeHtml(episode.patient.rm) + "</span>" +
+      "<span>" + U.icon("creditCard", 12) + "No. Reg " + U.escapeHtml(episode.regNo) + "</span>" +
+      "<span>" + U.icon("shield", 12) + "Penjamin: " + U.escapeHtml(payer ? payer.name : "-") + "</span>" +
+      "<span>" + U.icon("stethoscope", 12) + U.escapeHtml(episode.admission.doctor) + "</span>" +
+      "</div></div>" +
+      '<div class="flowsheet-patient-date"><div class="fs-date-nav">' +
+      '<button type="button" class="icon-btn" data-action="flowsheet-date" data-dir="-1" title="Hari sebelumnya">' + U.icon("arrowLeft", 15) + "</button>" +
+      '<label class="fs-date-pick">' + U.icon("calendar", 13) +
+      '<input type="date" value="' + attr(date) + '" data-action="flowsheet-date-pick" aria-label="Tanggal flowsheet">' +
+      "<strong>" + U.formatDate(date) + "</strong></label>" +
+      '<button type="button" class="icon-btn" data-action="flowsheet-date" data-dir="1" title="Hari berikutnya">' + U.icon("arrowRight", 15) + "</button>" +
+      "</div>" +
+      '<button class="btn btn-primary" data-action="open-flowsheet-entry">' + U.icon("plus", 15) + "Tambah Data</button>" +
+      "</div>" +
+      "</div></div>";
+  }
+
+  function hourHeader(map) {
+    return HOUR_ORDER.map(function (hour) {
+      return '<th class="fs-sheet-hour' + (map[hour] ? " has-data" : "") + '">' + hour + "</th>";
+    }).join("");
+  }
+
+  function dayNumber(episode, date) {
+    const start = episode && episode.admission && episode.admission.date;
+    if (!start) return "-";
+    const from = Date.parse(start + "T00:00:00");
+    const to = Date.parse(date + "T00:00:00");
+    if (isNaN(from) || isNaN(to)) return "-";
+    return Math.max(1, Math.round((to - from) / 86400000) + 1);
+  }
+
+  function labSheet(entries, episode, date) {
+    const map = hourlyMap(entries);
+    const labsByHour = {};
+    Store.getLabResults(episode, date).forEach(function (result) {
+      const hour = String(result.time || "").slice(0, 2);
+      if (!hour) return;
+      labsByHour[hour] = Object.assign(labsByHour[hour] || {}, result.results || {});
+    });
+    entries.forEach(function (entry) {
+      const hour = String(entry.time || "").slice(0, 2);
+      if (hour && entry.labs) labsByHour[hour] = Object.assign(labsByHour[hour] || {}, entry.labs);
+    });
+    const hasHour = {};
+    HOUR_ORDER.forEach(function (hour) { hasHour[hour] = Boolean(map[hour] || labsByHour[hour]); });
+    const head = '<tr><th class="fs-vertical-label" rowspan="' + (LAB_PARAMS.length + 1) + '"><span>LABORATORIUM</span></th>' +
+      '<th class="fs-sheet-param">Pemeriksaan</th>' + hourHeader(hasHour) + "</tr>";
+    const body = LAB_PARAMS.map(function (param) {
+      return '<tr><td class="fs-sheet-param">' + U.escapeHtml(param.label) + "</td>" +
+        HOUR_ORDER.map(function (hour) {
+          const labs = labsByHour[hour] || {};
+          const value = labs[param.key];
+          const has = value !== undefined && value !== null && value !== "";
+          return '<td class="fs-sheet-cell' + (has ? " has-data" : "") + '">' +
+            (has ? U.number(value) + '<span class="fs-lab-unit">' + U.escapeHtml(param.unit) + "</span>" : "-") + "</td>";
+        }).join("") + "</tr>";
+    }).join("");
+    return '<div class="fs-sheet-block"><table class="fs-sheet-table fs-lab-table"><thead>' + head + "</thead><tbody>" + body + "</tbody></table></div>";
+  }
+
+  function balanceSheet(entries) {
+    const totals = { intake: 0, intakeRows: 0, ngt: 0, output: 0, urine: 0, drain: 0, ngtVomit: 0, bab: 0, iwl: 0 };
+    entries.forEach(function (entry) {
+      const row = Store.flowsheetTotals(entry);
+      const output = entry.output || {};
+      totals.intake += row.intake;
+      totals.intakeRows += row.intakeRows;
+      totals.ngt += row.ngt;
+      totals.output += row.output;
+      totals.urine += Number(output.urine || 0);
+      totals.drain += Number(output.drainWsd || 0) + Number(output.drain2 || 0);
+      totals.ngtVomit += Number(output.ngtVomit || 0);
+      totals.bab += Number(output.bab || 0);
+      totals.iwl += Number(output.iwl || 0);
+    });
+    const ml = function (value) { return value ? U.number(value) + " ml" : "-"; };
+    const balance = totals.intake - totals.output;
+    const pairs = [
+      ["Intake", ml(totals.intake), "Out Put", ml(totals.output)],
+      ["NGT (Diet)", ml(totals.ngt), "Urine", ml(totals.urine)],
+      ["Infus", ml(totals.intakeRows), "Drain", ml(totals.drain)],
+      ["Produk Darah", "-", "Pendaraan", "-"],
+      ["", "", "Hemodialisa", "-"],
+      ["", "", "Bab", ml(totals.bab)],
+      ["", "", "IWL", ml(totals.iwl)],
+      ["", "", "NGT (Mutah)", ml(totals.ngtVomit)]
+    ];
+    const rows = pairs.map(function (pair) {
+      return '<tr><td class="fs-bal-label">' + U.escapeHtml(pair[0]) + '</td><td class="fs-bal-value">' + pair[1] + "</td>" +
+        '<td class="fs-bal-label out">' + U.escapeHtml(pair[2]) + '</td><td class="fs-bal-value">' + pair[3] + "</td></tr>";
+    }).join("");
+    return '<div class="fs-sheet-block"><div class="fs-balance-title">Balance</div>' +
+      '<table class="fs-sheet-table fs-balance-table"><thead><tr><th colspan="2">Intake</th><th colspan="2">Out Put</th></tr></thead><tbody>' + rows + "</tbody>" +
+      '<tfoot><tr><td class="fs-bal-label">Balance</td><td class="fs-bal-value">' + (balance > 0 ? "+" : "") + U.number(balance) + ' ml</td><td colspan="2" class="fs-bal-note">Intake − Output</td></tr></tfoot></table></div>';
+  }
+
+  function vitalSummary(entry) {
+    const v = entry.vitals || {};
+    const parts = [];
+    if (v.sbp || v.dbp) parts.push("TD " + valueOf(v.sbp || "-") + "/" + valueOf(v.dbp || "-"));
+    if (v.pulse !== null && v.pulse !== undefined && v.pulse !== "") parts.push("Nadi " + v.pulse);
+    if (v.temp !== null && v.temp !== undefined && v.temp !== "") parts.push("Suhu " + v.temp + "°C");
+    if (v.spo2 !== null && v.spo2 !== undefined && v.spo2 !== "") parts.push("SpO2 " + v.spo2 + "%");
+    return parts.join(" · ");
+  }
+
+  function medicationSheet(entries, episode, date) {
+    const day = dayNumber(episode, date);
+    const minRows = Math.max(5, entries.length);
+    let rows = "";
+    for (let index = 0; index < minRows; index++) {
+      const entry = entries[index];
+      if (!entry) {
+        rows += '<tr><td class="fs-med-no">' + (index + 1) + '</td><td class="fs-med-name">-</td><td class="fs-med-day">Hari ' + day + "</td>" +
+          HOUR_ORDER.map(function () { return '<td class="fs-sheet-cell"></td>'; }).join("") + '<td class="fs-med-actions"></td></tr>';
+        continue;
+      }
+      const hour = String(entry.time || "").slice(0, 2);
+      const notes = entry.notes && String(entry.notes).trim();
+      const summary = notes ? notes : vitalSummary(entry);
+      rows += '<tr><td class="fs-med-no">' + (index + 1) + "</td>" +
+        '<td class="fs-med-name">' + U.escapeHtml(summary || "-") + "</td>" +
+        '<td class="fs-med-day">Hari ' + day + "</td>" +
+        HOUR_ORDER.map(function (item) {
+          if (item === hour) {
+            return '<td class="fs-sheet-cell has-data"><span class="fs-mark" title="' + U.escapeAttr(entry.time) + '">●</span></td>';
+          }
+          return '<td class="fs-sheet-cell"></td>';
+        }).join("") +
+        '<td class="fs-med-actions">' +
+        '<button type="button" class="icon-btn" data-action="edit-flowsheet-entry" data-id="' + U.escapeAttr(entry.id) + '" aria-label="Edit">' + U.icon("edit", 12) + "</button>" +
+        '<button type="button" class="icon-btn danger" data-action="delete-flowsheet-entry" data-id="' + U.escapeAttr(entry.id) + '" aria-label="Hapus">' + U.icon("x", 12) + "</button>" +
+        "</td></tr>";
+    }
+    return '<div class="fs-sheet-block fs-med-block">' +
+      '<div class="fs-med-title">Catatan Pengobatan</div>' +
+      '<table class="fs-sheet-table fs-med-table"><thead><tr>' +
+      '<th class="fs-med-no">NO</th><th class="fs-med-name">NAMA OBAT / KEKUATAN / RUTE</th><th class="fs-med-day">HARI</th>' +
+      hourHeader(hourlyMap(entries)) + '<th class="fs-med-actions"></th></tr></thead><tbody>' + rows + "</tbody></table></div>";
+  }
+
+  Pages.flowsheet = function () {
+    const episode = Store.getSelectedEpisode();
+    if (!episode) {
+      return C.pageHeader("Flowsheet", "Belum ada episode terpilih.", "", "Observasi") +
+        '<div class="card">' + C.emptyState("activity", "Tidak ada episode", "Buat atau pilih episode rawat inap untuk mulai mencatat flowsheet.", '<button class="btn btn-primary" data-action="navigate" data-route="registration">Buat episode</button>') + "</div>";
+    }
+
+    const dates = Store.flowsheetDates(episode);
+    let date = App.ui.flowsheetDate;
+    if (!date) date = dates.length ? dates[dates.length - 1] : (episode.admission.date || U.todayISO());
+    App.ui.flowsheetDate = date;
+
+    const entries = Store.flowsheetEntries(episode, date);
+
+    const sheet = '<div class="card fs-sheet-card">' +
+      '<div class="fs-sheet-top">' + graphPaper(entries) + "</div>" +
+      labSheet(entries, episode, date) +
+      balanceSheet(entries) +
+      medicationSheet(entries, episode, date) +
+      "</div>";
+
+    return C.pageHeader(
+      "Flowsheet observasi",
+      "Catat tanda vital, keseimbangan cairan, laboratorium, dan catatan pengobatan. Grafik tanda vital terisi otomatis dari data yang disimpan.",
+      "",
+      "Observasi · " + episode.id
+    ) +
+      patientStrip(episode, date) +
+      sheet;
+  };
+
+  function intakeRow(row) {
+    row = row || {};
+    return '<div class="intake-row" data-intake-row>' +
+      '<select class="select" name="intakeName" aria-label="Nama cairan">' + optionList(FLUID_OPTIONS, row.name || "") + "</select>" +
+      '<input class="input" name="intakeVolume" type="number" min="0" step="10" value="' + attr(row.volume) + '" placeholder="Jumlah (ml)">' +
+      '<input class="input" name="intakeHours" type="number" min="0" step="1" value="' + attr(row.hours) + '" placeholder="Jam">' +
+      '<button type="button" class="icon-btn danger" data-action="flowsheet-remove-intake" aria-label="Hapus cairan">' + U.icon("x", 15) + "</button>" +
+      "</div>";
+  }
+
+  function formHtml(episode, entry) {
+    const v = (entry && entry.vitals) || {};
+    const o = (entry && entry.output) || {};
+    const ngt = (entry && entry.ngt) || {};
+    const rows = (entry && entry.intake && entry.intake.length) ? entry.intake : [{}, {}];
+    const date = entry ? entry.date : (App.ui.flowsheetDate || episode.admission.date || U.todayISO());
+    const time = entry ? entry.time : "12:00";
+
+    return '<form id="flowsheet-form" data-form="save-flowsheet-entry">' +
+      '<input type="hidden" name="entryId" value="' + attr(entry ? entry.id : "") + '">' +
+      '<input type="hidden" name="episodeId" value="' + attr(episode.id) + '">' +
+
+      '<div class="fs-form-tabs" role="tablist">' +
+      [1, 2, 3, 4].map(function (group) {
+        return '<button type="button" class="fs-form-tab' + (group === 1 ? " active" : "") + '" role="tab" data-action="flowsheet-tab" data-tab="' + group + '">Kelompok ' + group + "</button>";
+      }).join("") +
+      "</div>" +
+
+      '<div class="fs-form-panel active" data-panel="1">' +
+
+      '<div class="form-section"><div class="form-section-title">' + U.icon("calendar", 15) + "Tanggal & Waktu Asuhan</div>" +
+      '<div class="form-grid"><div class="form-group"><label class="field-label" for="fs-date">Tanggal <span class="req">*</span></label><input class="input" id="fs-date" name="date" type="date" value="' + attr(date) + '" required></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-time">Waktu <span class="req">*</span></label><input class="input" id="fs-time" name="time" type="time" value="' + attr(time) + '" required></div></div></div>' +
+
+      '<div class="form-section"><div class="form-section-title">' + U.icon("heart", 15) + "Tanda Vital</div>" +
+      '<div class="form-grid four">' +
+      '<div class="form-group"><label class="field-label" for="fs-sbp">Sistol (mmHg)</label><input class="input" id="fs-sbp" name="sbp" type="number" min="0" max="300" value="' + attr(v.sbp) + '" placeholder="Sistol"></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-dbp">Diastol (mmHg)</label><input class="input" id="fs-dbp" name="dbp" type="number" min="0" max="200" value="' + attr(v.dbp) + '" placeholder="Diastol"></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-map">MAP (mmHg)</label><input class="input" id="fs-map" name="map" type="number" min="0" max="200" value="' + attr(v.map) + '" placeholder="Otomatis"></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-pulse">Nadi (x/menit)</label><input class="input" id="fs-pulse" name="pulse" type="number" min="0" max="300" value="' + attr(v.pulse) + '" placeholder="Nadi"></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-temp">Suhu (°C)</label><input class="input" id="fs-temp" name="temp" type="number" min="30" max="45" step="0.1" value="' + attr(v.temp) + '" placeholder="Suhu"></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-rr">Respiratory Rate</label><input class="input" id="fs-rr" name="rr" type="number" min="0" max="80" value="' + attr(v.rr) + '" placeholder="RR"></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-spo2">Saturasi O2 (%)</label><input class="input" id="fs-spo2" name="spo2" type="number" min="0" max="100" value="' + attr(v.spo2) + '" placeholder="SpO2"></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-capillary">Capillary Refill (detik)</label><input class="input" id="fs-capillary" name="capillary" type="number" min="0" max="20" step="0.5" value="' + attr(v.capillary) + '" placeholder="Detik"></div>' +
+      "</div></div>" +
+
+      '<div class="form-section"><div class="form-section-title">' + U.icon("info", 15) + "Informasi Lain</div>" +
+      '<div class="form-grid four">' +
+      '<div class="form-group"><label class="field-label" for="fs-gcs-e">GCS — Eye</label><select class="select" id="fs-gcs-e" name="gcsE">' + optionList(GCS_E, v.gcsE || "") + "</select></div>" +
+      '<div class="form-group"><label class="field-label" for="fs-gcs-m">GCS — Motorik</label><select class="select" id="fs-gcs-m" name="gcsM">' + optionList(GCS_M, v.gcsM || "") + "</select></div>" +
+      '<div class="form-group"><label class="field-label" for="fs-gcs-v">GCS — Verbal</label><select class="select" id="fs-gcs-v" name="gcsV">' + optionList(GCS_V, v.gcsV || "") + "</select></div>" +
+      '<div class="form-group"><label class="field-label" for="fs-consciousness">Kesadaran</label><select class="select" id="fs-consciousness" name="consciousness">' + optionList(CONSCIOUSNESS_OPTIONS, v.consciousness || "") + "</select></div>" +
+      '<div class="form-group span-2"><label class="field-label" for="fs-ekg">EKG</label><select class="select" id="fs-ekg" name="ekg">' + optionList(EKG_OPTIONS, v.ekg || "") + "</select></div>" +
+      '<div class="form-group span-2"><label class="field-label" for="fs-iabp">IABP</label><input class="input" id="fs-iabp" name="iabp" value="' + attr(v.iabp) + '" placeholder="IABP"></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-reflex-left">Reflex & Pupil — Kiri</label><input class="input" id="fs-reflex-left" name="reflexLeft" value="' + attr(v.reflexLeft) + '" placeholder="Kiri"></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-reflex-right">Reflex & Pupil — Kanan</label><input class="input" id="fs-reflex-right" name="reflexRight" value="' + attr(v.reflexRight) + '" placeholder="Kanan"></div>' +
+      "</div></div>" +
+      "</div>" +
+
+      '<div class="fs-form-panel" data-panel="2">' +
+
+      '<div class="form-section"><div class="form-section-title">' + U.icon("plus", 15) + "Cairan Masuk (Intake)</div>" +
+      '<div class="intake-head"><span></span><span>Nama cairan</span><span>Jumlah (ml)</span><span>Jam</span><span></span></div>' +
+      '<div class="intake-list" id="flowsheet-intake-list">' + rows.map(intakeRow).join("") + "</div>" +
+      '<button type="button" class="btn btn-sm btn-soft mt-2" data-action="flowsheet-add-intake">' + U.icon("plus", 14) + "Tambah Cairan</button></div>" +
+      "</div>" +
+
+      '<div class="fs-form-panel" data-panel="3">' +
+
+      '<div class="form-section"><div class="form-section-title">' + U.icon("route", 15) + "NGT / Oral / Yeyunostomy</div>" +
+      '<div class="form-grid three">' +
+      '<div class="form-group"><label class="field-label" for="fs-ngt-name">Tipe cairan</label><select class="select" id="fs-ngt-name" name="ngtName">' + optionList(FLUID_OPTIONS, ngt.name || "") + "</select></div>" +
+      '<div class="form-group"><label class="field-label" for="fs-ngt-volume">Jumlah cairan (ml)</label><input class="input" id="fs-ngt-volume" name="ngtVolume" type="number" min="0" step="10" value="' + attr(ngt.volume) + '" placeholder="Jumlah"></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-ngt-hours">Jumlah jam</label><input class="input" id="fs-ngt-hours" name="ngtHours" type="number" min="0" step="1" value="' + attr(ngt.hours) + '" placeholder="Jam"></div>' +
+      "</div></div>" +
+
+      '<div class="form-section"><div class="form-section-title">' + U.icon("activity", 15) + "Cairan Output / Keluar</div>" +
+      '<div class="form-grid three">' +
+      '<div class="form-group"><label class="field-label" for="fs-urine">Urine (ml)</label><input class="input" id="fs-urine" name="urine" type="number" min="0" step="10" value="' + attr(o.urine) + '" placeholder="Urine"></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-drain">Drain / WSD (ml)</label><input class="input" id="fs-drain" name="drainWsd" type="number" min="0" step="10" value="' + attr(o.drainWsd) + '" placeholder="Drain / WSD"></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-ngt-vomit">NGT / Muntah (ml)</label><input class="input" id="fs-ngt-vomit" name="ngtVomit" type="number" min="0" step="10" value="' + attr(o.ngtVomit) + '" placeholder="NGT / Muntah"></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-drain2">Drain 2 (ml)</label><input class="input" id="fs-drain2" name="drain2" type="number" min="0" step="10" value="' + attr(o.drain2) + '" placeholder="Drain 2"></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-bab">BAB (ml)</label><input class="input" id="fs-bab" name="bab" type="number" min="0" step="10" value="' + attr(o.bab) + '" placeholder="BAB"></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-iwl">IWL (ml)</label><input class="input" id="fs-iwl" name="iwl" type="number" min="0" step="10" value="' + attr(o.iwl) + '" placeholder="IWL"></div>' +
+      "</div></div>" +
+      "</div>" +
+
+      '<div class="fs-form-panel" data-panel="4">' +
+
+      '<div class="form-section"><div class="form-section-title">' + U.icon("clipboard", 15) + "Catatan Pengobatan</div>" +
+      '<div class="form-grid"><div class="form-group span-2"><label class="field-label" for="fs-notes">Catatan observasi / implementasi</label><textarea class="textarea" id="fs-notes" name="notes" placeholder="Contoh: observasi pasca tindakan, keluhan, tindakan keperawatan.">' + U.escapeHtml(entry ? (entry.notes || "") : "") + "</textarea></div></div></div>" +
+      "</div>" +
+      "</form>";
+  }
+
+  App.modals = App.modals || {};
+  App.modals.flowsheetEntry = function (entryId) {
+    const episode = Store.getSelectedEpisode();
+    if (!episode) return;
+    const entry = entryId
+      ? (Store.getFlowsheet(episode).entries.find(function (item) { return item.id === entryId; }) || null)
+      : null;
+    C.openModal({
+      title: entry ? "Edit Data Flowsheet" : "Form Input Flowsheet",
+      subtitle: "Form observasi dan implementasi harian ICU / ICCU / PICU / NICU HCU / PERINA",
+      size: "lg",
+      body: formHtml(episode, entry),
+      footer: '<button type="button" class="btn" data-action="close-modal">Cancel</button>' +
+        '<button type="submit" form="flowsheet-form" class="btn btn-primary">' + U.icon("check", 15) + (entry ? "Simpan perubahan" : "Confirm") + "</button>"
+    });
+  };
+
+  function saveForm(data) {
+    const episode = Store.getSelectedEpisode();
+    if (!episode) return;
+    const entryId = String(data.get("entryId") || "").trim();
+    const date = String(data.get("date") || "").trim() || U.todayISO();
+    const time = String(data.get("time") || "").trim() || "00:00";
+
+    let sbp = numOrNull(data.get("sbp"));
+    let dbp = numOrNull(data.get("dbp"));
+    let map = numOrNull(data.get("map"));
+    if (map === null && sbp !== null && dbp !== null) {
+      map = Math.round((sbp + 2 * dbp) / 3);
+    }
+
+    const vitals = {
+      sbp: sbp,
+      dbp: dbp,
+      map: map,
+      pulse: numOrNull(data.get("pulse")),
+      temp: numOrNull(data.get("temp")),
+      rr: numOrNull(data.get("rr")),
+      spo2: numOrNull(data.get("spo2")),
+      gcsE: numOrNull(data.get("gcsE")),
+      gcsM: numOrNull(data.get("gcsM")),
+      gcsV: numOrNull(data.get("gcsV")),
+      capillary: numOrNull(data.get("capillary")),
+      consciousness: String(data.get("consciousness") || "").trim(),
+      ekg: String(data.get("ekg") || "").trim(),
+      iabp: String(data.get("iabp") || "").trim(),
+      reflexLeft: String(data.get("reflexLeft") || "").trim(),
+      reflexRight: String(data.get("reflexRight") || "").trim()
+    };
+
+    const names = data.getAll("intakeName");
+    const volumes = data.getAll("intakeVolume");
+    const hours = data.getAll("intakeHours");
+    const intake = [];
+    names.forEach(function (name, index) {
+      const fluid = String(name || "").trim();
+      const volume = numOrZero(volumes[index]);
+      const hour = numOrZero(hours[index]);
+      if (!fluid && !volume && !hour) return;
+      intake.push({ name: fluid || "Cairan", volume: volume, hours: hour });
+    });
+
+    const ngt = {
+      name: String(data.get("ngtName") || "").trim(),
+      volume: numOrZero(data.get("ngtVolume")),
+      hours: numOrZero(data.get("ngtHours"))
+    };
+
+    const output = {
+      urine: numOrZero(data.get("urine")),
+      drainWsd: numOrZero(data.get("drainWsd")),
+      ngtVomit: numOrZero(data.get("ngtVomit")),
+      drain2: numOrZero(data.get("drain2")),
+      bab: numOrZero(data.get("bab")),
+      iwl: numOrZero(data.get("iwl"))
+    };
+
+    const payload = {
+      date: date,
+      time: time,
+      recordedAt: date + "T" + time + ":00",
+      recordedBy: Store.currentUser() ? Store.currentUser().id : "system",
+      vitals: vitals,
+      intake: intake,
+      ngt: ngt,
+      output: output,
+      notes: String(data.get("notes") || "").trim()
+    };
+
+    if (entryId) {
+      Store.updateFlowsheetEntry(episode, entryId, payload);
+      Store.addAuditAndSave({
+        module: "Flowsheet",
+        action: "UPDATE_FLOWSHEET",
+        description: "Memperbarui observasi flowsheet " + entryId + " pada " + U.formatDate(date) + " " + time + ".",
+        episodeId: episode.id,
+        before: null,
+        after: { entryId: entryId, date: date, time: time }
+      });
+    } else {
+      const record = Store.addFlowsheetEntry(episode, payload);
+      Store.addAuditAndSave({
+        module: "Flowsheet",
+        action: "ADD_FLOWSHEET",
+        description: "Menambahkan observasi flowsheet pada " + U.formatDate(date) + " " + time + ".",
+        episodeId: episode.id,
+        before: null,
+        after: { entryId: record.id, date: date, time: time }
+      });
+    }
+
+    App.ui.flowsheetDate = date;
+    C.closeModal();
+    if (window.App.render) window.App.render();
+    C.toast("Data flowsheet " + U.formatDate(date) + " " + time + " tersimpan. Tabel dan grafik diperbarui otomatis.", "success", "Flowsheet tersimpan");
+  }
+
+  function removeEntry(id) {
+    const episode = Store.getSelectedEpisode();
+    if (!episode) return;
+    const entry = Store.getFlowsheet(episode).entries.find(function (item) { return item.id === id; });
+    if (!entry) return;
+    Store.deleteFlowsheetEntry(episode, id);
+    Store.addAuditAndSave({
+      module: "Flowsheet",
+      action: "DELETE_FLOWSHEET",
+      description: "Menghapus observasi flowsheet pada " + U.formatDate(entry.date) + " " + entry.time + ".",
+      episodeId: episode.id,
+      before: { entryId: entry.id, date: entry.date, time: entry.time },
+      after: null
+    });
+    if (window.App.render) window.App.render();
+    C.toast("Catatan flowsheet dihapus.", "success", "Terhapus");
+  }
+
+  function shiftDate(direction) {
+    const current = App.ui.flowsheetDate || U.todayISO();
+    const parts = current.split("-");
+    const date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    if (isNaN(date.getTime())) return;
+    date.setDate(date.getDate() + direction);
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    App.ui.flowsheetDate = y + "-" + m + "-" + d;
+    if (window.App.render) window.App.render();
+  }
+
+  App.flowsheet = {
+    open: function (entryId) { App.modals.flowsheetEntry(entryId || null); },
+    saveForm: saveForm,
+    remove: removeEntry,
+    shiftDate: shiftDate,
+    addIntakeRow: function () {
+      const list = document.getElementById("flowsheet-intake-list");
+      if (!list) return;
+      const rows = list.querySelectorAll("[data-intake-row]");
+      if (!rows.length) {
+        list.insertAdjacentHTML("beforeend", intakeRow({}));
+        return;
+      }
+      const clone = rows[rows.length - 1].cloneNode(true);
+      clone.querySelectorAll("input").forEach(function (input) { input.value = ""; });
+      clone.querySelectorAll("select").forEach(function (select) { select.selectedIndex = 0; });
+      list.appendChild(clone);
+    },
+    removeIntakeRow: function (button) {
+      const row = button.closest("[data-intake-row]");
+      if (!row) return;
+      const list = row.parentElement;
+      if (list && list.querySelectorAll("[data-intake-row]").length > 1) {
+        row.remove();
+      } else {
+        row.querySelectorAll("input").forEach(function (input) { input.value = ""; });
+        row.querySelectorAll("select").forEach(function (select) { select.selectedIndex = 0; });
+      }
+    }
+  };
+
+  App.pages.flowsheet = Pages.flowsheet;
+})();
