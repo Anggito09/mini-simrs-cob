@@ -443,9 +443,8 @@
         '<div class="card">' + C.emptyState("activity", "Tidak ada episode", "Buat atau pilih episode rawat inap untuk mulai mencatat flowsheet.", '<button class="btn btn-primary" data-action="navigate" data-route="registration">Buat episode</button>') + "</div>";
     }
 
-    const dates = Store.flowsheetDates(episode);
     let date = App.ui.flowsheetDate;
-    if (!date) date = dates.length ? dates[dates.length - 1] : (episode.admission.date || U.todayISO());
+    if (!date) date = U.todayISO();
     App.ui.flowsheetDate = date;
 
     const entries = Store.flowsheetEntries(episode, date);
@@ -514,7 +513,7 @@
     const hdRows = (entry && entry.hemodialisa) || [];
     const pdRows = (entry && entry.pendarahan) || [];
     const rows = (entry && entry.intake && entry.intake.length) ? entry.intake : [{}, {}];
-    const date = entry ? entry.date : (App.ui.flowsheetDate || episode.admission.date || U.todayISO());
+    const date = entry ? entry.date : (App.ui.flowsheetDate || U.todayISO());
     const time = entry ? entry.time : "12:00";
 
     return '<form id="flowsheet-form" data-form="save-flowsheet-entry">' +
