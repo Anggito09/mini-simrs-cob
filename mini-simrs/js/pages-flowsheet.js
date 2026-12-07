@@ -85,6 +85,11 @@
     return isNaN(parsed) ? null : parsed;
   }
 
+  function currentHourTime() {
+    const now = new Date();
+    return String(now.getHours()).padStart(2, "0") + ":00";
+  }
+
   function numOrZero(value) {
     const parsed = numOrNull(value);
     return parsed === null ? 0 : parsed;
@@ -514,7 +519,7 @@
     const pdRows = (entry && entry.pendarahan) || [];
     const rows = (entry && entry.intake && entry.intake.length) ? entry.intake : [{}, {}];
     const date = entry ? entry.date : (App.ui.flowsheetDate || U.todayISO());
-    const time = entry ? entry.time : "12:00";
+    const time = entry ? entry.time : currentHourTime();
 
     return '<form id="flowsheet-form" data-form="save-flowsheet-entry">' +
       '<input type="hidden" name="entryId" value="' + attr(entry ? entry.id : "") + '">' +
