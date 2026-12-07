@@ -5461,3 +5461,313 @@ svg {
     padding: 14px 12px 2px;
   }
 }
+
+.modal.xl { max-width: 1240px; }
+.fs-patient-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.fs-print-btn {
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+.fs-print-toolbar {
+  position: sticky;
+  top: -20px;
+  z-index: 5;
+  margin: -4px 0 16px;
+  padding: 10px 12px;
+  border: 1px solid #dbe6ea;
+  border-radius: 13px;
+  background: rgba(248, 251, 252, 0.98);
+  backdrop-filter: blur(8px);
+}
+.fs-print-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.fs-print-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border: 1px solid #dbe6ea;
+  border-radius: 10px;
+  background: #fff;
+  color: #5b7084;
+  font-size: 11px;
+  font-weight: 700;
+}
+.fs-print-date span {
+  color: #7b8d99;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.fs-print-date input {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #17323f;
+  font: inherit;
+  font-weight: 700;
+}
+.fs-print-scope {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #eef3f5;
+}
+.fs-print-scope-btn {
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 11px;
+  background: transparent;
+  color: #5b7084;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fs-print-scope-btn.active {
+  background: #fff;
+  color: var(--teal-700);
+  box-shadow: 0 1px 3px rgba(9, 35, 52, 0.12);
+}
+.fs-print-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #7b8d99;
+  font-size: 9.5px;
+}
+.fs-print-preview {
+  display: grid;
+  gap: 18px;
+  padding: 16px;
+  border-radius: 14px;
+  background: #e8eef2;
+}
+.fs-print-page {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 18px 20px 16px;
+  border: 1px solid #d8e3e7;
+  border-radius: 14px;
+  background: #fffefb;
+  box-shadow: 0 10px 28px rgba(9, 35, 52, 0.08);
+}
+.fs-print-page .flowsheet-chart-wrap {
+  padding: 8px 10px 4px;
+}
+.fs-print-page .flowsheet-chart {
+  min-width: 0;
+}
+.fs-print-head {
+  padding-bottom: 9px;
+  margin-bottom: 10px;
+  border-bottom: 2px solid #0f3a4a;
+}
+.fs-print-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.fs-print-brand span {
+  color: var(--teal-700);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.fs-print-brand strong {
+  color: #102a43;
+  font-size: 15px;
+  letter-spacing: -0.2px;
+}
+.fs-print-brand em {
+  color: #7b8d99;
+  font-size: 8.5px;
+  font-style: normal;
+  letter-spacing: 0.08em;
+}
+.fs-print-meta {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1.2fr;
+  gap: 5px 14px;
+  margin-top: 8px;
+}
+.fs-print-meta span {
+  display: block;
+  color: #8a9aa5;
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.fs-print-meta strong {
+  display: block;
+  color: #17323f;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.fs-print-page .fs-monitor-table .fs-sheet-hour,
+.fs-print-page .fs-monitor-table .fs-sheet-cell,
+.fs-print-page .fs-lab-table .fs-sheet-hour,
+.fs-print-page .fs-lab-table .fs-sheet-cell {
+  min-width: 0;
+}
+.fs-print-page .fs-med-table {
+  min-width: 0;
+  table-layout: fixed;
+}
+.fs-print-page .fs-med-table .fs-med-no { width: 30px; }
+.fs-print-page .fs-med-table .fs-med-name { width: 190px; min-width: 0; }
+.fs-print-page .fs-med-table .fs-med-day { width: 78px; }
+.fs-print-page .fs-med-table .fs-sheet-hour,
+.fs-print-page .fs-med-table .fs-sheet-cell {
+  width: auto;
+  min-width: 0;
+}
+.fs-print-sign {
+  display: flex;
+  justify-content: space-between;
+  gap: 40px;
+  margin-top: 24px;
+  padding-top: 6px;
+}
+.fs-print-sign div {
+  width: 240px;
+  text-align: center;
+}
+.fs-print-sign span {
+  display: block;
+  color: #7b8d99;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.fs-print-sign strong {
+  display: block;
+  min-height: 28px;
+  color: #17323f;
+  font-size: 10px;
+}
+.fs-print-sign em {
+  color: #9aa9b2;
+  font-size: 9px;
+  font-style: normal;
+}
+.fs-print-foot {
+  margin-top: 6px;
+  color: #9aa9b2;
+  font-size: 8px;
+  text-align: right;
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 7mm;
+  }
+  body.fs-print-mode {
+    overflow: visible !important;
+    background: #fff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body.fs-print-mode #app,
+  body.fs-print-mode #toast-root,
+  body.fs-print-mode .modal-head,
+  body.fs-print-mode .modal-foot,
+  body.fs-print-mode .fs-print-toolbar {
+    display: none !important;
+  }
+  body.fs-print-mode .modal-backdrop {
+    position: static !important;
+    display: block !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+    backdrop-filter: none !important;
+  }
+  body.fs-print-mode .modal {
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    animation: none !important;
+  }
+  body.fs-print-mode .modal-body {
+    max-height: none !important;
+    height: auto !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  body.fs-print-mode .fs-print-preview {
+    display: block !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+  body.fs-print-mode .fs-print-page {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    break-after: page;
+    page-break-after: always;
+  }
+  body.fs-print-mode .fs-print-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+  body.fs-print-mode .flowsheet-chart-wrap,
+  body.fs-print-mode .fs-sheet-block {
+    overflow: visible !important;
+  }
+  body.fs-print-mode .fs-print-page .fs-sheet-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed;
+  }
+  body.fs-print-mode .fs-print-page .fs-sheet-param,
+  body.fs-print-mode .fs-print-page .fs-vertical-label {
+    position: static !important;
+    left: auto !important;
+  }
+  body.fs-print-mode .fs-print-page .fs-sheet-hour,
+  body.fs-print-mode .fs-print-page .fs-sheet-cell {
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 4px 2px !important;
+  }
+  body.fs-print-mode .fs-print-page .fs-med-name {
+    width: 180px !important;
+  }
+  body.fs-print-mode .fs-print-page tr,
+  body.fs-print-mode .fs-print-head,
+  body.fs-print-mode .fs-print-sign,
+  body.fs-print-mode .fs-legend {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  body.fs-print-mode .fs-print-page thead {
+    display: table-header-group;
+  }
+} 

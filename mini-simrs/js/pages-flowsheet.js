@@ -6,6 +6,7 @@
   const C = window.C;
   const Pages = {};
   App.pages = App.pages || {};
+  App.modals = App.modals || {};
 
   const FLUID_OPTIONS = ["", "Ring AS", "Olime", "Clinimix", "Clinoleic", "Clinoelic", "Putrolit", "Kidmin", "Pu 10%", "RL", "NaCl 0.9%", "Dextrose 5%"];
   const CONSCIOUSNESS_OPTIONS = ["", "Compos mentis", "Somnolen", "Sopor", "Koma", "Delirium"];
@@ -312,7 +313,10 @@
       "<strong>" + U.formatDate(date) + "</strong></label>" +
       '<button type="button" class="icon-btn" data-action="flowsheet-date" data-dir="1" title="Hari berikutnya">' + U.icon("arrowRight", 15) + "</button>" +
       "</div>" +
+      '<div class="fs-patient-actions">' +
+      '<button type="button" class="btn fs-print-btn" data-action="open-flowsheet-print">' + U.icon("print", 15) + "Cetak</button>" +
       '<button class="btn btn-primary" data-action="open-flowsheet-entry">' + U.icon("plus", 15) + "Tambah Data</button>" +
+      "</div>" +
       "</div>" +
       "</div></div>";
   }
@@ -420,7 +424,7 @@
     return parts.join(" · ");
   }
 
-  function medicationSheet(entries, episode, date) {
+  function medicationSheet(entries, episode, date, printMode) {
     const list = orderedEntries(entries);
     const minRows = Math.max(5, list.length);
     let rows = "";
@@ -428,7 +432,7 @@
       const entry = list[index];
       if (!entry) {
         rows += '<tr><td class="fs-med-no">' + (index + 1) + '</td><td class="fs-med-name">-</td><td class="fs-med-day"><span class="fs-med-empty">-</span></td>' +
-          HOUR_ORDER.map(function () { return '<td class="fs-sheet-cell"></td>'; }).join("") + '<td class="fs-med-actions"></td></tr>';
+          HOUR_ORDER.map(function () { return '<td class="fs-sheet-cell"></td>'; }).join("") + (printMode ? "" : '<td class="fs-med-actions"></td>') + "</tr>";
         continue;
       }
       const hour = String(entry.time || "").slice(0, 2);
@@ -444,17 +448,112 @@
           }
           return '<td class="fs-sheet-cell"></td>';
         }).join("") +
-        '<td class="fs-med-actions">' +
+        (printMode ? "" : '<td class="fs-med-actions">' +
         '<button type="button" class="icon-btn" data-action="edit-flowsheet-entry" data-id="' + U.escapeAttr(entry.id) + '" aria-label="Edit">' + U.icon("edit", 12) + "</button>" +
         '<button type="button" class="icon-btn danger" data-action="delete-flowsheet-entry" data-id="' + U.escapeAttr(entry.id) + '" aria-label="Hapus">' + U.icon("x", 12) + "</button>" +
-        "</td></tr>";
+        "</td></tr>");
     }
     return '<div class="fs-sheet-block fs-med-block">' +
       '<div class="fs-med-title"><span>Catatan Pengobatan</span><span class="fs-title-badge">' + list.length + ' entri</span></div>' +
       '<table class="fs-sheet-table fs-med-table"><thead><tr>' +
       '<th class="fs-med-no">NO</th><th class="fs-med-name">NAMA OBAT / KEKUATAN / RUTE</th><th class="fs-med-day">TANGGAL / JAM</th>' +
-      hourHeader(hourlyMap(list)) + '<th class="fs-med-actions"></th></tr></thead><tbody>' + rows + "</tbody></table></div>";
+      hourHeader(hourlyMap(list)) + (printMode ? "" : '<th class="fs-med-actions"></th>') + "</tr></thead><tbody>" + rows + "</tbody></table></div>";
   }
+
+  function printDates(episode, date, scope) {
+    if (scope !== "three") return [date];
+    const list = Store.flowsheetDates(episode).filter(function (item) { return item <= date; });
+    const recent = list.slice(-3);
+    if (!recent.length || recent[recent.length - 1] !== date) recent.push(date);
+    return recent.filter(function (item, index, all) { return all.indexOf(item) === index; }).sort();
+  }
+
+  function printHeader(episode, date) {
+    const payer = Store.getPayerForOrder(episode, 1);
+    const admission = episode.admission || {};
+    return '<header class="fs-print-head">' +
+      '<div class="fs-print-brand"><span>Mini SIMRS</span><strong>FLOWSHEET OBSERVASI INTENSIF</strong><em>ICU / ICCU / PICU / NICU / HCU / PERINA</em></div>' +
+      '<div class="fs-print-meta">' +
+      '<div class="wide"><span>Pasien</span><strong>' + U.escapeHtml(episode.patient.name) + "</strong></div>" +
+      "<div><span>No. RM</span><strong>" + U.escapeHtml(episode.patient.rm) + "</strong></div>" +
+      "<div><span>No. Registrasi</span><strong>" + U.escapeHtml(episode.regNo) + "</strong></div>" +
+      "<div><span>Tanggal</span><strong>" + U.escapeHtml(U.formatDateLong(date)) + "</strong></div>" +
+      "<div><span>Hari rawat</span><strong>Hari ke-" + dayNumber(episode, date) + "</strong></div>" +
+      "<div><span>Ruang / Kelas</span><strong>" + U.escapeHtml((admission.room || "-") + " / " + (admission.class || "-")) + "</strong></div>" +
+      "<div><span>DPJP</span><strong>" + U.escapeHtml(admission.doctor || "-") + "</strong></div>" +
+      "<div><span>Penjamin</span><strong>" + U.escapeHtml(payer ? payer.name : "-") + "</strong></div>" +
+      "</div></header>";
+  }
+
+  function printSignature(episode) {
+    const doctor = episode.admission ? episode.admission.doctor : "";
+    return '<div class="fs-print-sign">' +
+      "<div><span>Dokter DPJP</span><strong>" + (doctor ? U.escapeHtml(doctor) : "&nbsp;") + "</strong><em>(................................)</em></div>" +
+      "<div><span>Perawat Penanggung Jawab</span><strong>&nbsp;</strong><em>(................................)</em></div>" +
+      "</div>" +
+      '<div class="fs-print-foot">Dicetak ' + U.escapeHtml(U.formatDateTime(U.nowISO())) + " · Mini SIMRS</div>";
+  }
+
+  function printPage(episode, date) {
+    const entries = Store.flowsheetEntries(episode, date);
+    return '<section class="fs-print-page">' +
+      printHeader(episode, date) +
+      '<div class="fs-print-body">' +
+      graphPaper(entries) +
+      monitorSheet(entries) +
+      labSheet(entries, episode, date) +
+      balanceSheet(entries) +
+      medicationSheet(entries, episode, date, true) +
+      "</div>" +
+      printSignature(episode) +
+      "</section>";
+  }
+
+  function printToolbar(episode, date, scope) {
+    return '<div class="fs-print-toolbar">' +
+      '<div class="fs-print-controls">' +
+      '<label class="fs-print-date">' + U.icon("calendar", 14) + "<span>Tanggal</span>" +
+      '<input type="date" value="' + attr(date) + '" data-action="flowsheet-print-date">' +
+      "</label>" +
+      '<div class="fs-print-scope" role="group" aria-label="Cakupan cetak">' +
+      '<button type="button" class="fs-print-scope-btn' + (scope === "three" ? "" : " active") + '" data-action="flowsheet-print-scope" data-scope="day">Hari terpilih</button>' +
+      '<button type="button" class="fs-print-scope-btn' + (scope === "three" ? " active" : "") + '" data-action="flowsheet-print-scope" data-scope="three">3 hari terakhir</button>' +
+      "</div>" +
+      '<span class="fs-print-hint">' + U.icon("print", 14) + " A4 landscape · gunakan “Save as PDF” untuk menyimpan</span>" +
+      "</div></div>";
+  }
+
+  function printModalBody(episode, date) {
+    const scope = App.ui.flowsheetPrintScope === "three" ? "three" : "day";
+    const dates = printDates(episode, date, scope);
+    return printToolbar(episode, date, scope) +
+      '<div class="fs-print-preview">' +
+      dates.map(function (item) { return printPage(episode, item); }).join("") +
+      "</div>";
+  }
+
+  function refreshPrintModal() {
+    const episode = Store.getSelectedEpisode();
+    if (!episode || !App.ui.modal) return;
+    App.ui.modal.body = printModalBody(episode, App.ui.flowsheetDate || U.todayISO());
+    C.renderModal();
+    document.body.classList.add("fs-print-mode");
+  }
+
+  App.modals.flowsheetPrint = function () {
+    const episode = Store.getSelectedEpisode();
+    if (!episode) return;
+    const date = App.ui.flowsheetDate || U.todayISO();
+    C.openModal({
+      title: "Preview Cetak Flowsheet",
+      subtitle: "Periksa tampilan sebelum mencetak. Format A4 landscape.",
+      size: "xl",
+      body: printModalBody(episode, date),
+      footer: '<button type="button" class="btn" data-action="close-modal">Tutup</button>' +
+        '<button type="button" class="btn btn-primary" data-action="flowsheet-print">' + U.icon("print", 15) + "Cetak / Simpan PDF</button>"
+    });
+    document.body.classList.add("fs-print-mode");
+  };
 
   Pages.flowsheet = function () {
     const episode = Store.getSelectedEpisode();
@@ -889,6 +988,17 @@
     saveForm: saveForm,
     remove: removeEntry,
     shiftDate: shiftDate,
+    openPrint: function () { App.modals.flowsheetPrint(); },
+    setPrintScope: function (scope) {
+      App.ui.flowsheetPrintScope = scope === "three" ? "three" : "day";
+      refreshPrintModal();
+    },
+    setPrintDate: function (value) {
+      if (!value) return;
+      App.ui.flowsheetDate = value;
+      if (window.App.render) window.App.render();
+      refreshPrintModal();
+    },
     addIntakeRow: function () {
       const list = document.getElementById("flowsheet-intake-list");
       if (!list) return;

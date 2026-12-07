@@ -48,6 +48,7 @@
   function closeModal() {
     App.ui.modal = null;
     document.body.classList.remove("modal-open");
+    document.body.classList.remove("fs-print-mode");
     const root = document.getElementById("modal-root");
     if (root) root.innerHTML = "";
   }

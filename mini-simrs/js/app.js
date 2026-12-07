@@ -42,6 +42,7 @@
     if (!user) {
       App.ui.modal = null;
       document.body.classList.remove("modal-open");
+      document.body.classList.remove("fs-print-mode");
       const modalRoot = document.getElementById("modal-root");
       if (modalRoot) modalRoot.innerHTML = "";
       app.innerHTML = C.loginPage();
@@ -1780,6 +1781,18 @@
       if (App.flowsheet) App.flowsheet.open(null);
       return;
     }
+    if (action === "open-flowsheet-print") {
+      if (App.flowsheet) App.flowsheet.openPrint();
+      return;
+    }
+    if (action === "flowsheet-print") {
+      window.print();
+      return;
+    }
+    if (action === "flowsheet-print-scope") {
+      if (App.flowsheet) App.flowsheet.setPrintScope(actionEl.dataset.scope);
+      return;
+    }
     if (action === "edit-flowsheet-entry") {
       if (App.flowsheet) App.flowsheet.open(actionEl.dataset.id);
       return;
@@ -1868,6 +1881,10 @@
     if (target.matches("[data-action='flowsheet-date-pick']")) {
       App.ui.flowsheetDate = target.value || null;
       render();
+      return;
+    }
+    if (target.matches("[data-action='flowsheet-print-date']")) {
+      if (App.flowsheet) App.flowsheet.setPrintDate(target.value || null);
       return;
     }
     if (target.matches("[data-action='flowsheet-ekg-photo']")) {
