@@ -71,14 +71,12 @@
         episode.coordinationScheme = inferCoordinationScheme(episode).value;
       }
       if (!episode.flowsheet) {
-        const seedIds = ["EP-2026-0001", "EP-2026-0002", "EP-2026-0003"];
-        episode.flowsheet = {
-          entries: (seedIds.indexOf(episode.id) !== -1 && window.buildDemoFlowsheet)
-            ? window.buildDemoFlowsheet(episode)
-            : []
-        };
+        episode.flowsheet = { entries: [] };
       }
       if (!Array.isArray(episode.flowsheet.entries)) episode.flowsheet.entries = [];
+      episode.flowsheet.entries = episode.flowsheet.entries.filter(function (entry) {
+        return !/^FS-DEMO-/.test(String(entry && entry.id));
+      });
       if (episode.jknTariff === undefined || episode.jknTariff === null) {
         episode.jknTariff = episode.coordinationScheme === "kapj"
           ? Math.round(totalItems(episode) / 2)

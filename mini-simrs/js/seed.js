@@ -705,9 +705,9 @@
       closedAt: null
     };
 
-    ep1.flowsheet = { entries: buildDemoFlowsheet(ep1) };
-    ep2.flowsheet = { entries: buildDemoFlowsheet(ep2) };
-    ep3.flowsheet = { entries: buildDemoFlowsheet(ep3) };
+    ep1.flowsheet = { entries: [] };
+    ep2.flowsheet = { entries: [] };
+    ep3.flowsheet = { entries: [] };
 
     ep1.labResults = buildDemoLabs(ep1);
     ep2.labResults = buildDemoLabs(ep2);
