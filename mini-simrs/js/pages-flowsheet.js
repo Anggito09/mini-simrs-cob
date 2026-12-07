@@ -254,6 +254,8 @@
       "</defs>" +
       '<rect x="' + padL + '" y="' + padT + '" width="' + innerW + '" height="' + innerH + '" fill="#fbfdfe"/>' +
       '<rect x="' + padL + '" y="' + padT + '" width="' + innerW + '" height="' + innerH + '" fill="url(#fs-gp-bold)"/>' +
+      '<rect x="' + (padL + hourW * HOUR_ORDER.indexOf("19")) + '" y="' + padT + '" width="' + (hourW * (HOURS - HOUR_ORDER.indexOf("19"))) + '" height="' + innerH + '" fill="#eef4f9" opacity="0.72"/>' +
+      '<text x="' + (padL + hourW * (HOUR_ORDER.indexOf("19") + (HOURS - HOUR_ORDER.indexOf("19")) / 2)).toFixed(1) + '" y="' + (bottom - 9) + '" class="fs-night-label" text-anchor="middle">MALAM</text>' +
       hourGrid +
       '<rect x="' + padL + '" y="' + padT + '" width="' + innerW + '" height="' + innerH + '" fill="none" stroke="#b9cdd7" stroke-width="1.2"/>' +
       scales +
@@ -265,16 +267,18 @@
 
   function monitorSheet(entries) {
     const map = hourlyMap(entries);
-    const head = '<tr><th class="fs-vertical-label" rowspan="' + (MONITOR_ROWS.length + 1) + '"><span>MONITORING</span></th>' +
+    const head = '<tr><th class="fs-vertical-label" aria-hidden="true"></th>' +
       '<th class="fs-sheet-param">Parameter</th>' + hourHeader(map) + "</tr>";
-    const body = MONITOR_ROWS.map(function (row) {
-      return '<tr><td class="fs-sheet-param">' + U.escapeHtml(row.label) + "</td>" +
+    const body = MONITOR_ROWS.map(function (row, rowIndex) {
+      return "<tr>" +
+        (rowIndex === 0 ? '<td class="fs-vertical-label" rowspan="' + MONITOR_ROWS.length + '"><span>MONITORING</span></td>' : "") +
+        '<td class="fs-sheet-param">' + U.escapeHtml(row.label) + "</td>" +
         HOUR_ORDER.map(function (hour) {
           const entry = map[hour];
           const value = entry && entry.vitals ? entry.vitals[row.key] : "";
           const photo = row.key === "ekg" && entry && entry.vitals && entry.vitals.ekgPhoto ? entry.vitals.ekgPhoto : "";
           const has = (value !== undefined && value !== null && value !== "") || Boolean(photo);
-          if (!has) return '<td class="fs-sheet-cell">-</td>';
+          if (!has) return '<td class="fs-sheet-cell"></td>';
           const numeric = value !== undefined && value !== null && value !== "" &&
             (typeof value === "number" || !isNaN(Number(String(value).replace(",", "."))));
           const text = numeric ? U.number(Number(String(value).replace(",", "."))) : (value ? U.escapeHtml(value) : "");
@@ -292,7 +296,8 @@
     return '<div class="card flowsheet-patient"><div class="flowsheet-patient-inner">' +
       C.patientAvatar(episode) +
       '<div class="copy"><div class="flex items-center gap-2 flex-wrap"><h3>' + U.escapeHtml(episode.patient.name) + "</h3>" +
-      U.badge(episode.patient.gender, "slate") + U.badge(U.ageFromDob(episode.patient.birthDate), "blue") + "</div>" +
+      U.badge(episode.patient.gender, "slate") + U.badge(U.ageFromDob(episode.patient.birthDate), "blue") +
+      U.badge("Hari rawat " + dayNumber(episode, date), "teal") + "</div>" +
       '<div class="patient-meta">' +
       "<span>" + U.icon("file", 12) + "No. RM " + U.escapeHtml(episode.patient.rm) + "</span>" +
       (episode.patient.nik ? "<span>" + U.icon("creditCard", 12) + "NIK " + U.escapeHtml(episode.patient.nik) + "</span>" : "") +
@@ -314,7 +319,8 @@
 
   function hourHeader(map) {
     return HOUR_ORDER.map(function (hour) {
-      return '<th class="fs-sheet-hour' + (map[hour] ? " has-data" : "") + '">' + hour + "</th>";
+      const night = Number(hour) >= 19 || Number(hour) <= 5;
+      return '<th class="fs-sheet-hour' + (night ? " is-night" : "") + (map[hour] ? " has-data" : "") + '">' + hour + "</th>";
     }).join("");
   }
 
@@ -328,7 +334,6 @@
   }
 
   function labSheet(entries, episode, date) {
-    const map = hourlyMap(entries);
     const labsByHour = {};
     Store.getLabResults(episode, date).forEach(function (result) {
       const hour = String(result.time || "").slice(0, 2);
@@ -340,17 +345,19 @@
       if (hour && entry.labs) labsByHour[hour] = Object.assign(labsByHour[hour] || {}, entry.labs);
     });
     const hasHour = {};
-    HOUR_ORDER.forEach(function (hour) { hasHour[hour] = Boolean(map[hour] || labsByHour[hour]); });
-    const head = '<tr><th class="fs-vertical-label" rowspan="' + (LAB_PARAMS.length + 1) + '"><span>LABORATORIUM</span></th>' +
+    HOUR_ORDER.forEach(function (hour) { hasHour[hour] = Boolean(labsByHour[hour]); });
+    const head = '<tr><th class="fs-vertical-label" aria-hidden="true"></th>' +
       '<th class="fs-sheet-param">Pemeriksaan</th>' + hourHeader(hasHour) + "</tr>";
-    const body = LAB_PARAMS.map(function (param) {
-      return '<tr><td class="fs-sheet-param">' + U.escapeHtml(param.label) + "</td>" +
+    const body = LAB_PARAMS.map(function (param, paramIndex) {
+      return "<tr>" +
+        (paramIndex === 0 ? '<td class="fs-vertical-label" rowspan="' + LAB_PARAMS.length + '"><span>LABORATORIUM</span></td>' : "") +
+        '<td class="fs-sheet-param">' + U.escapeHtml(param.label) + "</td>" +
         HOUR_ORDER.map(function (hour) {
           const labs = labsByHour[hour] || {};
           const value = labs[param.key];
           const has = value !== undefined && value !== null && value !== "";
           return '<td class="fs-sheet-cell' + (has ? " has-data" : "") + '">' +
-            (has ? U.number(value) + '<span class="fs-lab-unit">' + U.escapeHtml(param.unit) + "</span>" : "-") + "</td>";
+            (has ? U.number(value) + '<span class="fs-lab-unit">' + U.escapeHtml(param.unit) + "</span>" : "") + "</td>";
         }).join("") + "</tr>";
     }).join("");
     return '<div class="fs-sheet-block"><table class="fs-sheet-table fs-lab-table"><thead>' + head + "</thead><tbody>" + body + "</tbody></table></div>";
@@ -377,6 +384,7 @@
     });
     const ml = function (value) { return value ? U.number(value) + " ml" : "-"; };
     const balance = totals.intake - totals.output;
+    const balanceClass = balance > 0 ? "pos" : (balance < 0 ? "neg" : "even");
     const pairs = [
       ["Intake", ml(totals.intake), "Out Put", ml(totals.output)],
       ["NGT (Diet)", ml(totals.ngt), "Urine", ml(totals.urine)],
@@ -391,9 +399,15 @@
       return '<tr><td class="fs-bal-label">' + U.escapeHtml(pair[0]) + '</td><td class="fs-bal-value">' + pair[1] + "</td>" +
         '<td class="fs-bal-label out">' + U.escapeHtml(pair[2]) + '</td><td class="fs-bal-value">' + pair[3] + "</td></tr>";
     }).join("");
-    return '<div class="fs-sheet-block"><div class="fs-balance-title">Balance</div>' +
+    const summary = '<div class="fs-bal-summary">' +
+      '<div class="fs-bal-stat in"><span>Total Intake</span><strong>' + ml(totals.intake) + "</strong></div>" +
+      '<div class="fs-bal-diff ' + balanceClass + '"><span>Balance</span><strong>' + (balance > 0 ? "+" : "") + U.number(balance) + " ml</strong></div>" +
+      '<div class="fs-bal-stat out"><span>Total Out Put</span><strong>' + ml(totals.output) + "</strong></div>" +
+      "</div>";
+    return '<div class="fs-sheet-block fs-balance-block"><div class="fs-balance-title">Balance</div>' +
+      summary +
       '<table class="fs-sheet-table fs-balance-table"><thead><tr><th colspan="2">Intake</th><th colspan="2">Out Put</th></tr></thead><tbody>' + rows + "</tbody>" +
-      '<tfoot><tr><td class="fs-bal-label">Balance</td><td class="fs-bal-value">' + (balance > 0 ? "+" : "") + U.number(balance) + ' ml</td><td colspan="2" class="fs-bal-note">Intake − Output</td></tr></tfoot></table></div>';
+      '<tfoot class="' + balanceClass + '"><tr><td class="fs-bal-label">Balance</td><td class="fs-bal-value">' + (balance > 0 ? "+" : "") + U.number(balance) + ' ml</td><td colspan="2" class="fs-bal-note">Intake − Output</td></tr></tfoot></table></div>';
   }
 
   function vitalSummary(entry) {
@@ -407,13 +421,13 @@
   }
 
   function medicationSheet(entries, episode, date) {
-    const dateLabel = U.formatDate(date);
-    const minRows = Math.max(5, entries.length);
+    const list = orderedEntries(entries);
+    const minRows = Math.max(5, list.length);
     let rows = "";
     for (let index = 0; index < minRows; index++) {
-      const entry = entries[index];
+      const entry = list[index];
       if (!entry) {
-        rows += '<tr><td class="fs-med-no">' + (index + 1) + '</td><td class="fs-med-name">-</td><td class="fs-med-day">' + U.escapeHtml(dateLabel) + "</td>" +
+        rows += '<tr><td class="fs-med-no">' + (index + 1) + '</td><td class="fs-med-name">-</td><td class="fs-med-day"><span class="fs-med-empty">-</span></td>' +
           HOUR_ORDER.map(function () { return '<td class="fs-sheet-cell"></td>'; }).join("") + '<td class="fs-med-actions"></td></tr>';
         continue;
       }
@@ -436,10 +450,10 @@
         "</td></tr>";
     }
     return '<div class="fs-sheet-block fs-med-block">' +
-      '<div class="fs-med-title">Catatan Pengobatan</div>' +
+      '<div class="fs-med-title"><span>Catatan Pengobatan</span><span class="fs-title-badge">' + list.length + ' entri</span></div>' +
       '<table class="fs-sheet-table fs-med-table"><thead><tr>' +
       '<th class="fs-med-no">NO</th><th class="fs-med-name">NAMA OBAT / KEKUATAN / RUTE</th><th class="fs-med-day">TANGGAL / JAM</th>' +
-      hourHeader(hourlyMap(entries)) + '<th class="fs-med-actions"></th></tr></thead><tbody>' + rows + "</tbody></table></div>";
+      hourHeader(hourlyMap(list)) + '<th class="fs-med-actions"></th></tr></thead><tbody>' + rows + "</tbody></table></div>";
   }
 
   Pages.flowsheet = function () {
@@ -538,8 +552,10 @@
       '<input type="hidden" name="episodeId" value="' + attr(episode.id) + '">' +
 
       '<div class="fs-form-tabs" role="tablist">' +
-      [1, 2, 3, 4].map(function (group) {
-        return '<button type="button" class="fs-form-tab' + (group === 1 ? " active" : "") + '" role="tab" data-action="flowsheet-tab" data-tab="' + group + '">Kelompok ' + group + "</button>";
+      ["Vital & Cairan", "Monitoring", "Abdomen", "HD & Darah"].map(function (label, offset) {
+        const group = offset + 1;
+        return '<button type="button" class="fs-form-tab' + (group === 1 ? " active" : "") + '" role="tab" data-action="flowsheet-tab" data-tab="' + group + '" title="Kelompok ' + group + '">' +
+          '<span class="fs-tab-no">' + group + '</span><span class="fs-tab-label">' + U.escapeHtml(label) + "</span></button>";
       }).join("") +
       "</div>" +
 

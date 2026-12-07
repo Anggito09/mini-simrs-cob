@@ -441,99 +441,207 @@
     });
   }
 
-  function buildSampleFlowsheet(episode, date) {
-    const day = date || (episode && episode.admission && episode.admission.date) || "2026-12-07";
+  function buildSampleFlowsheet(episode, date, dayIndex) {
+    const day = date || (episode && episode.admission && episode.admission.date) || U.todayISO();
+    const phase = Math.max(0, Math.min(2, Number(dayIndex) || 0));
     const suffix = String((episode && episode.id) || "").replace(/[^0-9]/g, "").slice(-6) || "000001";
-    const seeds = [
-      { time: "06:00", sbp: 124, dbp: 76, pulse: 82, temp: 36.7, rr: 18, spo2: 98, cvp: 7, pain: 3, abd: 86, sed: "2", urine: 320, drain: 0, bab: 0, note: "Pasien tenang, keluhan nyeri ringan pada luka operasi." },
-      { time: "08:00", sbp: 132, dbp: 80, pulse: 88, temp: 37.0, rr: 19, spo2: 98, cvp: 8, pain: 4, abd: 87, sed: "2", urine: 380, drain: 0, bab: 0, note: "Observasi tanda vital stabil, tidak ada sesak." },
-      { time: "10:00", sbp: 128, dbp: 78, pulse: 86, temp: 37.1, rr: 18, spo2: 97, cvp: 8, pain: 3, abd: 88, sed: "2", urine: 410, drain: 0, bab: 0, note: "Mobilisasi miring kanan-kiri, kulit utuh." },
-      { time: "12:00", sbp: 126, dbp: 76, pulse: 84, temp: 37.2, rr: 18, spo2: 98, cvp: 7, pain: 3, abd: 88, sed: "2", urine: 360, drain: 0, bab: 0, note: "Oral hygiene dilakukan, pasien kooperatif." },
-      { time: "14:00", sbp: 130, dbp: 80, pulse: 90, temp: 37.4, rr: 20, spo2: 97, cvp: 8, pain: 4, abd: 89, sed: "2", urine: 390, drain: 0, bab: 0, note: "Pemberian obat sesuai jadwal, tidak ada reaksi alergi." },
-      { time: "16:00", sbp: 134, dbp: 82, pulse: 92, temp: 37.5, rr: 20, spo2: 97, cvp: 9, pain: 4, abd: 90, sed: "2", urine: 350, drain: 50, bab: 0, note: "Drainase luka dibersihkan, jumlah 50 ml." },
-      { time: "18:00", sbp: 128, dbp: 78, pulse: 88, temp: 37.3, rr: 19, spo2: 98, cvp: 8, pain: 3, abd: 89, sed: "2", urine: 400, drain: 0, bab: 100, note: "Pasien makan oral, toleransi baik." },
-      { time: "20:00", sbp: 122, dbp: 74, pulse: 82, temp: 37.0, rr: 18, spo2: 98, cvp: 7, pain: 2, abd: 87, sed: "1", urine: 370, drain: 0, bab: 0, note: "Istirahat, nyeri berkurang." },
-      { time: "22:00", sbp: 120, dbp: 72, pulse: 78, temp: 36.8, rr: 17, spo2: 99, cvp: 6, pain: 2, abd: 86, sed: "1", urine: 340, drain: 0, bab: 0, note: "Tidur tenang, tidak ada keluhan." }
+    const times = ["06:00", "08:00", "10:00", "12:00", "14:00", "16:00", "18:00", "20:00", "22:00", "00:00", "02:00", "04:00"];
+    const profiles = [
+      {
+        sbp: [112, 118, 124, 120, 116, 122, 128, 126, 120, 114, 110, 116],
+        dbp: [66, 70, 74, 72, 68, 72, 76, 74, 70, 66, 64, 68],
+        pulse: [108, 104, 100, 98, 102, 106, 110, 104, 98, 94, 92, 96],
+        temp: [37.8, 38.0, 38.2, 38.0, 37.8, 37.6, 37.7, 37.9, 38.0, 37.6, 37.4, 37.3],
+        rr: [22, 20, 20, 18, 18, 20, 22, 20, 18, 18, 17, 18],
+        spo2: [96, 97, 97, 98, 98, 97, 96, 97, 98, 98, 99, 98],
+        cvp: [10, 11, 10, 9, 9, 10, 11, 10, 9, 8, 8, 9],
+        pain: [2, 2, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2],
+        abd: [92, 92, 93, 93, 92, 92, 91, 91, 90, 90, 89, 89],
+        sed: ["3", "3", "3", "3", "2", "2", "2", "2", "2", "2", "2", "2"],
+        urine: [80, 90, 100, 110, 120, 130, 120, 110, 110, 100, 90, 80],
+        drain: [40, 45, 50, 45, 40, 35, 30, 30, 25, 20, 20, 15],
+        notes: [
+          "Midazolam 5 mg/jam IV; Fentanil 50 mcg/jam IV",
+          "Meropenem 1 g IV / 8 jam",
+          "HD 4 jam, UF 1.200 ml, toleransi baik",
+          "Omeprazole 40 mg IV / 24 jam",
+          "Norepinefrin 0,05 mcg/kgBB/menit",
+          "Cek AGD: pH 7,38 pCO2 38 pO2 110",
+          "Paracetamol 1 g IV / 8 jam",
+          "Metoclopramide 10 mg IV / 8 jam",
+          "Insulin sliding scale, GD 168 mg/dL",
+          "Midazolam 5 mg/jam IV; Fentanil 50 mcg/jam IV",
+          "Koreksi Kalium 20 mEq dalam NaCl 0,9% 100 ml",
+          "Evaluasi balance cairan, lanjut HD besok"
+        ]
+      },
+      {
+        sbp: [118, 124, 128, 126, 122, 120, 126, 124, 120, 116, 114, 118],
+        dbp: [70, 74, 76, 74, 72, 70, 74, 72, 70, 68, 66, 70],
+        pulse: [100, 96, 94, 92, 88, 86, 90, 88, 84, 82, 80, 84],
+        temp: [37.4, 37.5, 37.6, 37.4, 37.2, 37.1, 37.3, 37.4, 37.2, 37.0, 36.9, 37.0],
+        rr: [20, 20, 18, 18, 18, 17, 18, 18, 17, 17, 16, 17],
+        spo2: [97, 97, 98, 98, 98, 99, 98, 98, 99, 99, 99, 98],
+        cvp: [9, 9, 8, 8, 8, 7, 8, 8, 7, 7, 7, 7],
+        pain: [3, 3, 3, 2, 2, 2, 3, 2, 2, 1, 1, 2],
+        abd: [90, 90, 89, 89, 88, 88, 87, 87, 86, 86, 85, 86],
+        sed: ["2", "2", "2", "1", "1", "1", "1", "1", "1", "1", "1", "1"],
+        urine: [120, 130, 140, 150, 140, 150, 160, 150, 160, 150, 140, 150],
+        drain: [30, 30, 25, 20, 20, 15, 15, 10, 10, 0, 0, 0],
+        notes: [
+          "Midazolam 3 mg/jam IV; Fentanil 30 mcg/jam IV",
+          "Persiapan ekstubasi, cek AGD",
+          "Ekstubasi ETT no. 7,5, nasal kanul 3 LPM",
+          "Meropenem 1 g IV / 8 jam",
+          "Paracetamol 500 mg oral / 8 jam",
+          "Fisioterapi dada, batuk efektif",
+          "Omeprazole 40 mg IV / 24 jam",
+          "Diet TKTP 1.700 kkal, toleransi baik",
+          "Metoclopramide 10 mg IV / 8 jam",
+          "Observasi pasca ekstubasi, tidak ada stridor",
+          "Cek darah rutin pagi",
+          "Posisi semi fowler, suction bersih"
+        ]
+      },
+      {
+        sbp: [124, 132, 128, 126, 130, 134, 128, 122, 120, 118, 116, 120],
+        dbp: [76, 80, 78, 76, 80, 82, 78, 74, 72, 70, 70, 72],
+        pulse: [82, 88, 86, 84, 90, 92, 88, 82, 78, 76, 74, 78],
+        temp: [36.7, 37.0, 37.1, 37.2, 37.4, 37.5, 37.3, 37.0, 36.8, 36.7, 36.6, 36.7],
+        rr: [18, 19, 18, 18, 20, 20, 19, 18, 17, 16, 16, 17],
+        spo2: [98, 98, 97, 98, 97, 97, 98, 98, 99, 99, 99, 99],
+        cvp: [7, 8, 8, 7, 8, 9, 8, 7, 6, 6, 6, 6],
+        pain: [3, 4, 3, 3, 4, 4, 3, 2, 2, 2, 1, 2],
+        abd: [86, 87, 88, 88, 89, 90, 89, 87, 86, 86, 85, 86],
+        sed: ["2", "2", "2", "2", "2", "2", "2", "1", "1", "1", "1", "1"],
+        urine: [130, 150, 160, 150, 160, 170, 160, 150, 150, 140, 140, 150],
+        drain: [0, 0, 0, 0, 25, 20, 15, 10, 0, 0, 0, 0],
+        notes: [
+          "Meropenem 1 g IV / 8 jam (hari ke-3)",
+          "Paracetamol 500 mg oral / 8 jam",
+          "Mobilisasi duduk di tepi tempat tidur",
+          "Diet TKTP 1.900 kkal, habis 75%",
+          "Omeprazole 40 mg IV / 24 jam",
+          "Fisioterapi napas, SpO2 98% udara ruangan",
+          "Metoclopramide 10 mg IV / 8 jam",
+          "Insulin sliding scale, GD 142 mg/dL",
+          "Observasi tanda vital stabil",
+          "Posisi miring kanan, kulit utuh",
+          "Cek darah rutin pagi",
+          "Pasien tidur tenang, tidak ada keluhan"
+        ]
+      }
     ];
-    return seeds.map(function (seed, index) {
+    const p = profiles[phase];
+
+    return times.map(function (time, index) {
+      const ventilated = phase === 0 || (phase === 1 && index < 2);
+      const ventType = ventilated ? "Ventilator" : (phase === 2 && index >= 8 ? "Room air" : "Nasal kanul");
+      const fio2 = ventilated
+        ? (phase === 0 ? (index < 6 ? "40%" : "35%") : "35%")
+        : (phase === 1 ? (index < 8 ? "3 LPM" : "2 LPM") : (index >= 8 ? "-" : "2 LPM"));
+      const gcsE = phase === 0 ? 3 : (phase === 1 && index < 2 ? 3 : 4);
+      const gcsM = phase === 0 ? 5 : (phase === 1 && index < 2 ? 5 : 6);
+      const gcsV = phase === 0 ? 1 : (phase === 1 && index < 2 ? 1 : (index < 4 ? 4 : 5));
+      const motor = phase === 0 || (phase === 1 && index < 2) ? "4" : "5";
+      const bab = phase > 0 && index === 6 ? 100 : 0;
+      const hd = phase === 0 && index === 2 ? [{ time: "10:00", volume: 1200, note: "HD 4 jam, UF 1.200 ml" }] : [];
+      let pd = [];
+      if (phase === 0 && index === 0) pd = [{ time: "06:00", volume: 100, note: "Drain luka operasi" }];
+      if (phase === 0 && index === 6) pd = [{ time: "18:00", volume: 75, note: "Drain luka operasi" }];
+      if (phase === 1 && index === 1) pd = [{ time: "08:00", volume: 50, note: "Drain luka operasi" }];
+      if (phase === 2 && index === 4) pd = [{ time: "14:00", volume: 25, note: "Drain luka operasi" }];
+
       return {
-        id: "FS-" + suffix + "-S" + String(index + 1).padStart(2, "0"),
+        id: "FS-SAMPLE-" + suffix + "-D" + (phase + 1) + "-" + time.replace(":", ""),
         date: day,
-        time: seed.time,
-        recordedAt: day + "T" + seed.time + ":00+07:00",
-        recordedBy: "perawat",
+        time: time,
+        recordedAt: day + "T" + time + ":00+07:00",
+        recordedBy: "Ns. Rina Kartika",
         vitals: {
-          sbp: seed.sbp,
-          dbp: seed.dbp,
-          map: Math.round((seed.sbp + 2 * seed.dbp) / 3),
-          pulse: seed.pulse,
-          temp: seed.temp,
-          rr: seed.rr,
-          spo2: seed.spo2,
-          cvp: seed.cvp,
-          painScale: seed.pain,
+          sbp: p.sbp[index],
+          dbp: p.dbp[index],
+          map: Math.round((p.sbp[index] + 2 * p.dbp[index]) / 3),
+          pulse: p.pulse[index],
+          temp: p.temp[index],
+          rr: p.rr[index],
+          spo2: p.spo2[index],
+          cvp: p.cvp[index],
+          painScale: p.pain[index],
           incubatorTemp: null,
-          abdominalCircumference: seed.abd,
-          sedationScale: seed.sed,
-          gcsE: 4,
-          gcsM: 6,
-          gcsV: 5,
+          abdominalCircumference: p.abd[index],
+          sedationScale: p.sed[index],
+          gcsE: gcsE,
+          gcsM: gcsM,
+          gcsV: gcsV,
           capillary: 2,
-          consciousness: "Compos mentis",
-          ekg: index === 5 ? "Sinus takikardi" : "Sinus rhythm",
+          consciousness: phase === 1 && index >= 2 ? "Compos mentis" : (phase === 2 ? "Compos mentis" : "Somnolen"),
+          ekg: phase === 0 && index < 6 ? "Sinus takikardi" : "Sinus rhythm",
           ekgPhoto: "",
           iabp: "",
           reflexLeft: "+",
           reflexRight: "+"
         },
-        motor: { upperRight: "5", upperLeft: "5", lowerRight: "5", lowerLeft: "5" },
+        motor: { upperRight: motor, upperLeft: motor, lowerRight: motor, lowerLeft: motor },
         ventilation: {
-          type: "Nasal kanul",
-          peep: null,
-          rate: seed.rr,
-          tidalVolume: null,
-          minuteVolume: null,
-          expiratoryTidalVolume: null,
-          inspiratoryTime: null,
-          pp: null,
-          pressureFlow: "",
-          fio2: "2 LPM",
-          ettSize: "",
-          ettLimit: "",
-          intubationAt: "",
-          extubationAt: ""
+          type: ventType,
+          peep: ventilated ? 5 : null,
+          rate: p.rr[index],
+          tidalVolume: ventilated ? 450 : null,
+          minuteVolume: ventilated ? Math.round(p.rr[index] * 450 / 100) / 10 : null,
+          expiratoryTidalVolume: ventilated ? 450 : null,
+          inspiratoryTime: ventilated ? 1.0 : null,
+          pp: ventilated ? 18 : null,
+          pressureFlow: ventilated ? "PC 18 / PEEP 5" : "",
+          fio2: fio2,
+          ettSize: "7,5",
+          ettLimit: "22 cm",
+          intubationAt: U.todayISO(-2) + "T04:30",
+          extubationAt: phase > 0 ? U.todayISO(-1) + "T10:00" : ""
         },
-        intake: [
-          { name: "Infus RL", volume: 500, hours: 8 },
-          { name: "Ring AS", volume: 500, hours: 8 }
-        ],
-        ngt: { name: "Diet cair", volume: 200, hours: 4 },
+        intake: phase === 0
+          ? [{ name: "RL", volume: 125, hours: 2 }, { name: "NaCl 0.9%", volume: 125, hours: 2 }]
+          : [{ name: "RL", volume: 125, hours: 2 }, { name: "Ring AS", volume: 125, hours: 2 }],
+        ngt: phase === 0
+          ? { name: "", volume: 0, hours: 0 }
+          : { name: "Olime", volume: index % 2 === 0 ? 100 : 0, hours: 2 },
         output: {
-          urine: seed.urine,
-          drainWsd: seed.drain,
+          urine: p.urine[index],
+          drainWsd: p.drain[index],
           ngtVomit: 0,
           drain2: 0,
-          bab: seed.bab,
-          babNote: seed.bab ? "Lembek" : "",
-          iwl: 500
+          bab: bab,
+          babNote: bab ? "Lembek" : "",
+          iwl: 40
         },
-        hemodialisa: [],
-        pendarahan: [],
-        notes: seed.note
+        hemodialisa: hd,
+        pendarahan: pd,
+        notes: p.notes[index]
       };
     });
   }
 
-  function buildSampleLabs(episode, date) {
-    const day = date || (episode && episode.admission && episode.admission.date) || "2026-12-07";
+  function buildSampleLabs(episode, date, dayIndex) {
+    const day = date || (episode && episode.admission && episode.admission.date) || U.todayISO();
+    const phase = Math.max(0, Math.min(2, Number(dayIndex) || 0));
     const suffix = String((episode && episode.id) || "").replace(/[^0-9]/g, "").slice(-6) || "000001";
     const panels = [
-      { time: "06:00", results: { trombosit: 268, leukosit: 8.9, hematokrit: 40.2, hemoglobin: 13.6 } },
-      { time: "18:00", results: { trombosit: 251, leukosit: 9.4, hematokrit: 39.4, hemoglobin: 13.2 } }
+      [
+        { time: "06:00", results: { trombosit: 182, leukosit: 14.6, hematokrit: 34.2, hemoglobin: 11.4 } },
+        { time: "18:00", results: { trombosit: 196, leukosit: 13.2, hematokrit: 35.1, hemoglobin: 11.8 } }
+      ],
+      [
+        { time: "06:00", results: { trombosit: 214, leukosit: 11.8, hematokrit: 36.8, hemoglobin: 12.1 } },
+        { time: "18:00", results: { trombosit: 232, leukosit: 10.7, hematokrit: 37.9, hemoglobin: 12.5 } }
+      ],
+      [
+        { time: "06:00", results: { trombosit: 268, leukosit: 8.9, hematokrit: 40.2, hemoglobin: 13.6 } },
+        { time: "18:00", results: { trombosit: 251, leukosit: 9.4, hematokrit: 39.4, hemoglobin: 13.2 } }
+      ]
     ];
-    return panels.map(function (panel, index) {
+    return panels[phase].map(function (panel, index) {
       return {
-        id: "LAB-" + suffix + "-S" + (index + 1),
+        id: "LAB-SAMPLE-" + suffix + "-D" + (phase + 1) + "-" + (index + 1),
         itemId: null,
         panel: "Pemeriksaan Laboratorium",
         date: day,

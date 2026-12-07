@@ -3,7 +3,9 @@
 
   const STORAGE_KEY = "periksa-simrs-cob-v1";
   const FLOWSHEET_RESET_KEY = "periksa-simrs-flowsheet-empty-v1";
-  const FLOWSHEET_SAMPLE_KEY = "periksa-simrs-flowsheet-sample-v1";
+  const FLOWSHEET_SAMPLE_KEY = "periksa-simrs-flowsheet-sample-v2";
+  const SAMPLE_ENTRY_ID = /^(FS-SAMPLE-|FS-\d+-S\d+$)/;
+  const SAMPLE_LAB_ID = /^(LAB-SAMPLE-|LAB-\d+-S\d+$)/;
   const FINAL_STATUSES = ["verified", "partial", "approved", "rejected"];
 
   const ROLE_ACTIONS = {
@@ -50,23 +52,29 @@
     } catch (error) {
       return false;
     }
-    const today = window.U.todayISO();
     const episodes = state.episodes || [];
     const episode = episodes.find(function (item) { return item.id === state.selectedEpisodeId; }) || episodes[0];
     if (!episode) return false;
     if (!episode.flowsheet) episode.flowsheet = { entries: [] };
     if (!Array.isArray(episode.flowsheet.entries)) episode.flowsheet.entries = [];
-    let changed = false;
-    if (!episode.flowsheet.entries.some(function (entry) { return entry.date === today; }) && typeof window.buildSampleFlowsheet === "function") {
-      episode.flowsheet.entries = episode.flowsheet.entries.concat(window.buildSampleFlowsheet(episode, today));
-      changed = true;
-    }
     if (!Array.isArray(episode.labResults)) episode.labResults = [];
-    if (!episode.labResults.some(function (result) { return result.date === today; }) && typeof window.buildSampleLabs === "function") {
-      episode.labResults = episode.labResults.concat(window.buildSampleLabs(episode, today));
-      changed = true;
-    }
-    return changed;
+
+    episode.flowsheet.entries = episode.flowsheet.entries.filter(function (entry) {
+      return !SAMPLE_ENTRY_ID.test(String(entry && entry.id));
+    });
+    episode.labResults = episode.labResults.filter(function (result) {
+      return !SAMPLE_LAB_ID.test(String(result && result.id));
+    });
+
+    [window.U.todayISO(-2), window.U.todayISO(-1), window.U.todayISO()].forEach(function (day, index) {
+      if (typeof window.buildSampleFlowsheet === "function") {
+        episode.flowsheet.entries = episode.flowsheet.entries.concat(window.buildSampleFlowsheet(episode, day, index));
+      }
+      if (typeof window.buildSampleLabs === "function") {
+        episode.labResults = episode.labResults.concat(window.buildSampleLabs(episode, day, index));
+      }
+    });
+    return true;
   }
 
   function load() {
