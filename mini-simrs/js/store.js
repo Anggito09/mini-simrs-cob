@@ -3,6 +3,7 @@
 
   const STORAGE_KEY = "periksa-simrs-cob-v1";
   const FLOWSHEET_RESET_KEY = "periksa-simrs-flowsheet-empty-v1";
+  const FLOWSHEET_SAMPLE_KEY = "periksa-simrs-flowsheet-sample-v1";
   const FINAL_STATUSES = ["verified", "partial", "approved", "rejected"];
 
   const ROLE_ACTIONS = {
@@ -42,6 +43,32 @@
     return true;
   }
 
+  function applyFlowsheetSample() {
+    try {
+      if (window.localStorage.getItem(FLOWSHEET_SAMPLE_KEY)) return false;
+      window.localStorage.setItem(FLOWSHEET_SAMPLE_KEY, "1");
+    } catch (error) {
+      return false;
+    }
+    const today = window.U.todayISO();
+    const episodes = state.episodes || [];
+    const episode = episodes.find(function (item) { return item.id === state.selectedEpisodeId; }) || episodes[0];
+    if (!episode) return false;
+    if (!episode.flowsheet) episode.flowsheet = { entries: [] };
+    if (!Array.isArray(episode.flowsheet.entries)) episode.flowsheet.entries = [];
+    let changed = false;
+    if (!episode.flowsheet.entries.some(function (entry) { return entry.date === today; }) && typeof window.buildSampleFlowsheet === "function") {
+      episode.flowsheet.entries = episode.flowsheet.entries.concat(window.buildSampleFlowsheet(episode, today));
+      changed = true;
+    }
+    if (!Array.isArray(episode.labResults)) episode.labResults = [];
+    if (!episode.labResults.some(function (result) { return result.date === today; }) && typeof window.buildSampleLabs === "function") {
+      episode.labResults = episode.labResults.concat(window.buildSampleLabs(episode, today));
+      changed = true;
+    }
+    return changed;
+  }
+
   function load() {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -50,7 +77,9 @@
         if (parsed && parsed.version === 1 && Array.isArray(parsed.episodes)) {
           state = parsed;
           ensureStateShape();
-          if (applyFlowsheetReset()) save();
+          const reset = applyFlowsheetReset();
+          const sample = applyFlowsheetSample();
+          if (reset || sample) save();
           return state;
         }
       }
@@ -59,6 +88,7 @@
     }
     state = window.createSeedState();
     applyFlowsheetReset();
+    applyFlowsheetSample();
     save();
     return state;
   }

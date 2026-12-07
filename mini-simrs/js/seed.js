@@ -441,6 +441,109 @@
     });
   }
 
+  function buildSampleFlowsheet(episode, date) {
+    const day = date || (episode && episode.admission && episode.admission.date) || "2026-12-07";
+    const suffix = String((episode && episode.id) || "").replace(/[^0-9]/g, "").slice(-6) || "000001";
+    const seeds = [
+      { time: "06:00", sbp: 124, dbp: 76, pulse: 82, temp: 36.7, rr: 18, spo2: 98, cvp: 7, pain: 3, abd: 86, sed: "2", urine: 320, drain: 0, bab: 0, note: "Pasien tenang, keluhan nyeri ringan pada luka operasi." },
+      { time: "08:00", sbp: 132, dbp: 80, pulse: 88, temp: 37.0, rr: 19, spo2: 98, cvp: 8, pain: 4, abd: 87, sed: "2", urine: 380, drain: 0, bab: 0, note: "Observasi tanda vital stabil, tidak ada sesak." },
+      { time: "10:00", sbp: 128, dbp: 78, pulse: 86, temp: 37.1, rr: 18, spo2: 97, cvp: 8, pain: 3, abd: 88, sed: "2", urine: 410, drain: 0, bab: 0, note: "Mobilisasi miring kanan-kiri, kulit utuh." },
+      { time: "12:00", sbp: 126, dbp: 76, pulse: 84, temp: 37.2, rr: 18, spo2: 98, cvp: 7, pain: 3, abd: 88, sed: "2", urine: 360, drain: 0, bab: 0, note: "Oral hygiene dilakukan, pasien kooperatif." },
+      { time: "14:00", sbp: 130, dbp: 80, pulse: 90, temp: 37.4, rr: 20, spo2: 97, cvp: 8, pain: 4, abd: 89, sed: "2", urine: 390, drain: 0, bab: 0, note: "Pemberian obat sesuai jadwal, tidak ada reaksi alergi." },
+      { time: "16:00", sbp: 134, dbp: 82, pulse: 92, temp: 37.5, rr: 20, spo2: 97, cvp: 9, pain: 4, abd: 90, sed: "2", urine: 350, drain: 50, bab: 0, note: "Drainase luka dibersihkan, jumlah 50 ml." },
+      { time: "18:00", sbp: 128, dbp: 78, pulse: 88, temp: 37.3, rr: 19, spo2: 98, cvp: 8, pain: 3, abd: 89, sed: "2", urine: 400, drain: 0, bab: 100, note: "Pasien makan oral, toleransi baik." },
+      { time: "20:00", sbp: 122, dbp: 74, pulse: 82, temp: 37.0, rr: 18, spo2: 98, cvp: 7, pain: 2, abd: 87, sed: "1", urine: 370, drain: 0, bab: 0, note: "Istirahat, nyeri berkurang." },
+      { time: "22:00", sbp: 120, dbp: 72, pulse: 78, temp: 36.8, rr: 17, spo2: 99, cvp: 6, pain: 2, abd: 86, sed: "1", urine: 340, drain: 0, bab: 0, note: "Tidur tenang, tidak ada keluhan." }
+    ];
+    return seeds.map(function (seed, index) {
+      return {
+        id: "FS-" + suffix + "-S" + String(index + 1).padStart(2, "0"),
+        date: day,
+        time: seed.time,
+        recordedAt: day + "T" + seed.time + ":00+07:00",
+        recordedBy: "perawat",
+        vitals: {
+          sbp: seed.sbp,
+          dbp: seed.dbp,
+          map: Math.round((seed.sbp + 2 * seed.dbp) / 3),
+          pulse: seed.pulse,
+          temp: seed.temp,
+          rr: seed.rr,
+          spo2: seed.spo2,
+          cvp: seed.cvp,
+          painScale: seed.pain,
+          incubatorTemp: null,
+          abdominalCircumference: seed.abd,
+          sedationScale: seed.sed,
+          gcsE: 4,
+          gcsM: 6,
+          gcsV: 5,
+          capillary: 2,
+          consciousness: "Compos mentis",
+          ekg: index === 5 ? "Sinus takikardi" : "Sinus rhythm",
+          ekgPhoto: "",
+          iabp: "",
+          reflexLeft: "+",
+          reflexRight: "+"
+        },
+        motor: { upperRight: "5", upperLeft: "5", lowerRight: "5", lowerLeft: "5" },
+        ventilation: {
+          type: "Nasal kanul",
+          peep: null,
+          rate: seed.rr,
+          tidalVolume: null,
+          minuteVolume: null,
+          expiratoryTidalVolume: null,
+          inspiratoryTime: null,
+          pp: null,
+          pressureFlow: "",
+          fio2: "2 LPM",
+          ettSize: "",
+          ettLimit: "",
+          intubationAt: "",
+          extubationAt: ""
+        },
+        intake: [
+          { name: "Infus RL", volume: 500, hours: 8 },
+          { name: "Ring AS", volume: 500, hours: 8 }
+        ],
+        ngt: { name: "Diet cair", volume: 200, hours: 4 },
+        output: {
+          urine: seed.urine,
+          drainWsd: seed.drain,
+          ngtVomit: 0,
+          drain2: 0,
+          bab: seed.bab,
+          babNote: seed.bab ? "Lembek" : "",
+          iwl: 500
+        },
+        hemodialisa: [],
+        pendarahan: [],
+        notes: seed.note
+      };
+    });
+  }
+
+  function buildSampleLabs(episode, date) {
+    const day = date || (episode && episode.admission && episode.admission.date) || "2026-12-07";
+    const suffix = String((episode && episode.id) || "").replace(/[^0-9]/g, "").slice(-6) || "000001";
+    const panels = [
+      { time: "06:00", results: { trombosit: 268, leukosit: 8.9, hematokrit: 40.2, hemoglobin: 13.6 } },
+      { time: "18:00", results: { trombosit: 251, leukosit: 9.4, hematokrit: 39.4, hemoglobin: 13.2 } }
+    ];
+    return panels.map(function (panel, index) {
+      return {
+        id: "LAB-" + suffix + "-S" + (index + 1),
+        itemId: null,
+        panel: "Pemeriksaan Laboratorium",
+        date: day,
+        time: panel.time,
+        recordedAt: day + "T" + panel.time + ":00",
+        results: panel.results
+      };
+    });
+  }
+
   function createSeedState() {
     const episode1Items = buildItems(ITEM_40, "ITM-EP1");
     const episode2Items = buildItems(ITEM_10, "ITM-EP2");
@@ -828,4 +931,6 @@
   window.createSeedState = createSeedState;
   window.buildDemoFlowsheet = buildDemoFlowsheet;
   window.buildDemoLabs = buildDemoLabs;
+  window.buildSampleFlowsheet = buildSampleFlowsheet;
+  window.buildSampleLabs = buildSampleLabs;
 })();
