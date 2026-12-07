@@ -13,6 +13,20 @@
   const GCS_E = [["", "— Pilih —"], ["4", "4 — Spontan"], ["3", "3 — Suara"], ["2", "2 — Nyeri"], ["1", "1 — Tidak membuka"]];
   const GCS_M = [["", "— Pilih —"], ["6", "6 — Mengikuti perintah"], ["5", "5 — Lokalisasi nyeri"], ["4", "4 — Menghindar"], ["3", "3 — Fleksi abnormal"], ["2", "2 — Ekstensi abnormal"], ["1", "1 — Tidak bergerak"]];
   const GCS_V = [["", "— Pilih —"], ["5", "5 — Orientasi baik"], ["4", "4 — Bingung"], ["3", "3 — Kata tidak sesuai"], ["2", "2 — Suara tidak jelas"], ["1", "1 — Tidak bersuara"]];
+  const VENT_OPTIONS = ["", "Ventilator", "CPAP", "HFNC", "Nasal kanul", "Masker O2", "Room air"];
+
+  const MONITOR_ROWS = [
+    { key: "ekg", label: "EKG MONITORING", unit: "" },
+    { key: "cvp", label: "CVP MANOMETER / INVASIVE", unit: "cmH2O" },
+    { key: "map", label: "MAP / ARTERI LINE", unit: "mmHg" },
+    { key: "iabp", label: "IABP", unit: "" },
+    { key: "capillary", label: "CAPILARY REFILL", unit: "detik" },
+    { key: "spo2", label: "SATURASI O2", unit: "%" },
+    { key: "abdominalCircumference", label: "LINGKAR PERUT", unit: "cm" },
+    { key: "painScale", label: "SKALA NYERI", unit: "" },
+    { key: "sedationScale", label: "SKALA SEDASI (Ramsay Sedation Scale)", unit: "" },
+    { key: "incubatorTemp", label: "SUHU INCUBATOR", unit: "°C" }
+  ];
 
   const HOUR_ORDER = ["06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "00", "01", "02", "03", "04", "05"];
 
@@ -247,6 +261,26 @@
       '<div class="fs-legend">' + legend + "</div>";
   }
 
+  function monitorSheet(entries) {
+    const map = hourlyMap(entries);
+    const head = '<tr><th class="fs-vertical-label" rowspan="' + (MONITOR_ROWS.length + 1) + '"><span>MONITORING</span></th>' +
+      '<th class="fs-sheet-param">Parameter</th>' + hourHeader(map) + "</tr>";
+    const body = MONITOR_ROWS.map(function (row) {
+      return '<tr><td class="fs-sheet-param">' + U.escapeHtml(row.label) + "</td>" +
+        HOUR_ORDER.map(function (hour) {
+          const entry = map[hour];
+          const value = entry && entry.vitals ? entry.vitals[row.key] : "";
+          const has = value !== undefined && value !== null && value !== "";
+          if (!has) return '<td class="fs-sheet-cell">-</td>';
+          const numeric = typeof value === "number" || (String(value).trim() !== "" && !isNaN(Number(String(value).replace(",", "."))));
+          const text = numeric ? U.number(Number(String(value).replace(",", "."))) : U.escapeHtml(value);
+          return '<td class="fs-sheet-cell has-data">' + text +
+            (row.unit ? '<span class="fs-lab-unit">' + U.escapeHtml(row.unit) + "</span>" : "") + "</td>";
+        }).join("") + "</tr>";
+    }).join("");
+    return '<div class="fs-sheet-block"><table class="fs-sheet-table fs-monitor-table"><thead>' + head + "</thead><tbody>" + body + "</tbody></table></div>";
+  }
+
   function patientStrip(episode, date) {
     const payer = Store.getPayerForOrder(episode, 1);
     return '<div class="card flowsheet-patient"><div class="flowsheet-patient-inner">' +
@@ -255,6 +289,7 @@
       U.badge(episode.patient.gender, "slate") + U.badge(U.ageFromDob(episode.patient.birthDate), "blue") + "</div>" +
       '<div class="patient-meta">' +
       "<span>" + U.icon("file", 12) + "No. RM " + U.escapeHtml(episode.patient.rm) + "</span>" +
+      (episode.patient.nik ? "<span>" + U.icon("creditCard", 12) + "NIK " + U.escapeHtml(episode.patient.nik) + "</span>" : "") +
       "<span>" + U.icon("creditCard", 12) + "No. Reg " + U.escapeHtml(episode.regNo) + "</span>" +
       "<span>" + U.icon("shield", 12) + "Penjamin: " + U.escapeHtml(payer ? payer.name : "-") + "</span>" +
       "<span>" + U.icon("stethoscope", 12) + U.escapeHtml(episode.admission.doctor) + "</span>" +
@@ -316,19 +351,23 @@
   }
 
   function balanceSheet(entries) {
-    const totals = { intake: 0, intakeRows: 0, ngt: 0, output: 0, urine: 0, drain: 0, ngtVomit: 0, bab: 0, iwl: 0 };
+    const totals = { intake: 0, intakeRows: 0, ngt: 0, output: 0, urine: 0, drain: 0, ngtVomit: 0, bab: 0, iwl: 0, pendarahan: 0, hemodialisa: 0 };
     entries.forEach(function (entry) {
       const row = Store.flowsheetTotals(entry);
       const output = entry.output || {};
+      const pendarahan = (entry.pendarahan || []).reduce(function (sum, item) { return sum + Number(item.volume || 0); }, 0);
+      const hemodialisa = (entry.hemodialisa || []).reduce(function (sum, item) { return sum + Number(item.volume || 0); }, 0);
       totals.intake += row.intake;
       totals.intakeRows += row.intakeRows;
       totals.ngt += row.ngt;
-      totals.output += row.output;
+      totals.output += row.output + pendarahan + hemodialisa;
       totals.urine += Number(output.urine || 0);
       totals.drain += Number(output.drainWsd || 0) + Number(output.drain2 || 0);
       totals.ngtVomit += Number(output.ngtVomit || 0);
       totals.bab += Number(output.bab || 0);
       totals.iwl += Number(output.iwl || 0);
+      totals.pendarahan += pendarahan;
+      totals.hemodialisa += hemodialisa;
     });
     const ml = function (value) { return value ? U.number(value) + " ml" : "-"; };
     const balance = totals.intake - totals.output;
@@ -336,8 +375,8 @@
       ["Intake", ml(totals.intake), "Out Put", ml(totals.output)],
       ["NGT (Diet)", ml(totals.ngt), "Urine", ml(totals.urine)],
       ["Infus", ml(totals.intakeRows), "Drain", ml(totals.drain)],
-      ["Produk Darah", "-", "Pendaraan", "-"],
-      ["", "", "Hemodialisa", "-"],
+      ["Produk Darah", "-", "Pendaraan", ml(totals.pendarahan)],
+      ["", "", "Hemodialisa", ml(totals.hemodialisa)],
       ["", "", "Bab", ml(totals.bab)],
       ["", "", "IWL", ml(totals.iwl)],
       ["", "", "NGT (Mutah)", ml(totals.ngtVomit)]
@@ -412,6 +451,7 @@
 
     const sheet = '<div class="card fs-sheet-card">' +
       '<div class="fs-sheet-top">' + graphPaper(entries) + "</div>" +
+      monitorSheet(entries) +
       labSheet(entries, episode, date) +
       balanceSheet(entries) +
       medicationSheet(entries, episode, date) +
@@ -437,10 +477,35 @@
       "</div>";
   }
 
+  function pairGroup(label, first, second, separator) {
+    return '<div class="form-group"><label class="field-label">' + U.escapeHtml(label) + "</label>" +
+      '<div class="fs-pair">' +
+      '<input class="input" id="' + first.id + '" name="' + first.name + '" type="' + (first.type || "text") + '"' +
+      (first.step ? ' step="' + first.step + '"' : "") + ' value="' + attr(first.value) + '" placeholder="' + U.escapeAttr(first.placeholder || "") + '">' +
+      '<span class="fs-pair-sep">' + separator + "</span>" +
+      '<input class="input" id="' + second.id + '" name="' + second.name + '" type="' + (second.type || "text") + '"' +
+      (second.step ? ' step="' + second.step + '"' : "") + ' value="' + attr(second.value) + '" placeholder="' + U.escapeAttr(second.placeholder || "") + '">' +
+      "</div></div>";
+  }
+
+  function repeatRow(prefix, row) {
+    row = row || {};
+    return '<div class="fs-repeat-row" data-repeat-row>' +
+      '<input class="input" type="time" name="' + prefix + 'Time" value="' + attr(row.time) + '">' +
+      '<input class="input" type="number" min="0" step="10" name="' + prefix + 'Volume" value="' + attr(row.volume) + '" placeholder="Volume (ml)">' +
+      '<input class="input" name="' + prefix + 'Note" value="' + attr(row.note) + '" placeholder="Keterangan">' +
+      '<button type="button" class="icon-btn danger" data-action="flowsheet-remove-repeat" aria-label="Hapus">' + U.icon("x", 15) + "</button>" +
+      "</div>";
+  }
+
   function formHtml(episode, entry) {
     const v = (entry && entry.vitals) || {};
     const o = (entry && entry.output) || {};
     const ngt = (entry && entry.ngt) || {};
+    const vent = (entry && entry.ventilation) || {};
+    const motor = (entry && entry.motor) || {};
+    const hdRows = (entry && entry.hemodialisa) || [];
+    const pdRows = (entry && entry.pendarahan) || [];
     const rows = (entry && entry.intake && entry.intake.length) ? entry.intake : [{}, {}];
     const date = entry ? entry.date : (App.ui.flowsheetDate || episode.admission.date || U.todayISO());
     const time = entry ? entry.time : "12:00";
@@ -457,9 +522,9 @@
 
       '<div class="fs-form-panel active" data-panel="1">' +
 
-      '<div class="form-section"><div class="form-section-title">' + U.icon("calendar", 15) + "Tanggal & Waktu Asuhan</div>" +
+      '<div class="form-section"><div class="form-section-title">' + U.icon("calendar", 15) + "Tanggal & Waktu Input</div>" +
       '<div class="form-grid"><div class="form-group"><label class="field-label" for="fs-date">Tanggal <span class="req">*</span></label><input class="input" id="fs-date" name="date" type="date" value="' + attr(date) + '" required></div>' +
-      '<div class="form-group"><label class="field-label" for="fs-time">Waktu <span class="req">*</span></label><input class="input" id="fs-time" name="time" type="time" value="' + attr(time) + '" required></div></div></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-time">Jam <span class="req">*</span></label><input class="input" id="fs-time" name="time" type="time" value="' + attr(time) + '" required></div></div></div>' +
 
       '<div class="form-section"><div class="form-section-title">' + U.icon("heart", 15) + "Tanda Vital</div>" +
       '<div class="form-grid four">' +
@@ -484,17 +549,11 @@
       '<div class="form-group"><label class="field-label" for="fs-reflex-left">Reflex & Pupil — Kiri</label><input class="input" id="fs-reflex-left" name="reflexLeft" value="' + attr(v.reflexLeft) + '" placeholder="Kiri"></div>' +
       '<div class="form-group"><label class="field-label" for="fs-reflex-right">Reflex & Pupil — Kanan</label><input class="input" id="fs-reflex-right" name="reflexRight" value="' + attr(v.reflexRight) + '" placeholder="Kanan"></div>' +
       "</div></div>" +
-      "</div>" +
-
-      '<div class="fs-form-panel" data-panel="2">' +
 
       '<div class="form-section"><div class="form-section-title">' + U.icon("plus", 15) + "Cairan Masuk (Intake)</div>" +
       '<div class="intake-head"><span></span><span>Nama cairan</span><span>Jumlah (ml)</span><span>Jam</span><span></span></div>' +
       '<div class="intake-list" id="flowsheet-intake-list">' + rows.map(intakeRow).join("") + "</div>" +
       '<button type="button" class="btn btn-sm btn-soft mt-2" data-action="flowsheet-add-intake">' + U.icon("plus", 14) + "Tambah Cairan</button></div>" +
-      "</div>" +
-
-      '<div class="fs-form-panel" data-panel="3">' +
 
       '<div class="form-section"><div class="form-section-title">' + U.icon("route", 15) + "NGT / Oral / Yeyunostomy</div>" +
       '<div class="form-grid three">' +
@@ -512,12 +571,69 @@
       '<div class="form-group"><label class="field-label" for="fs-bab">BAB (ml)</label><input class="input" id="fs-bab" name="bab" type="number" min="0" step="10" value="' + attr(o.bab) + '" placeholder="BAB"></div>' +
       '<div class="form-group"><label class="field-label" for="fs-iwl">IWL (ml)</label><input class="input" id="fs-iwl" name="iwl" type="number" min="0" step="10" value="' + attr(o.iwl) + '" placeholder="IWL"></div>' +
       "</div></div>" +
-      "</div>" +
-
-      '<div class="fs-form-panel" data-panel="4">' +
 
       '<div class="form-section"><div class="form-section-title">' + U.icon("clipboard", 15) + "Catatan Pengobatan</div>" +
       '<div class="form-grid"><div class="form-group span-2"><label class="field-label" for="fs-notes">Catatan observasi / implementasi</label><textarea class="textarea" id="fs-notes" name="notes" placeholder="Contoh: observasi pasca tindakan, keluhan, tindakan keperawatan.">' + U.escapeHtml(entry ? (entry.notes || "") : "") + "</textarea></div></div></div>" +
+      "</div>" +
+
+      '<div class="fs-form-panel" data-panel="2">' +
+
+      '<div class="form-section"><div class="form-section-title">' + U.icon("activity", 15) + "Parameter Khusus</div>" +
+      '<div class="form-grid three">' +
+      '<div class="form-group"><label class="field-label" for="fs-cvp">CVP (cmH2O)</label><input class="input" id="fs-cvp" name="cvp" type="number" min="0" step="0.1" value="' + attr(v.cvp) + '" placeholder="CVP"></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-pain">Skala Nyeri</label><input class="input" id="fs-pain" name="painScale" type="number" min="0" max="10" step="1" value="' + attr(v.painScale) + '" placeholder="Skala Nyeri"></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-incubator">Suhu Incubator (°C)</label><input class="input" id="fs-incubator" name="incubatorTemp" type="number" min="25" max="40" step="0.1" value="' + attr(v.incubatorTemp) + '" placeholder="Suhu Incubator"></div>' +
+      "</div></div>" +
+
+      '<div class="form-section"><div class="form-section-title">' + U.icon("activity", 15) + "Motorik</div>" +
+      '<div class="form-grid four">' +
+      '<div class="form-group"><label class="field-label" for="fs-motor-ur">Motorik Atas — Kanan</label><input class="input" id="fs-motor-ur" name="motorUpperRight" value="' + attr(motor.upperRight) + '" placeholder="Right"></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-motor-ul">Motorik Atas — Kiri</label><input class="input" id="fs-motor-ul" name="motorUpperLeft" value="' + attr(motor.upperLeft) + '" placeholder="Left"></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-motor-lr">Motorik Bawah — Kanan</label><input class="input" id="fs-motor-lr" name="motorLowerRight" value="' + attr(motor.lowerRight) + '" placeholder="Right"></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-motor-ll">Motorik Bawah — Kiri</label><input class="input" id="fs-motor-ll" name="motorLowerLeft" value="' + attr(motor.lowerLeft) + '" placeholder="Left"></div>' +
+      "</div></div>" +
+
+      '<div class="form-section"><div class="form-section-title">' + U.icon("activity", 15) + "Respiratory</div>" +
+      '<div class="form-grid three">' +
+      '<div class="form-group"><label class="field-label" for="fs-vent-type">Tipe Ventilasi</label><select class="select" id="fs-vent-type" name="ventType">' + optionList(VENT_OPTIONS, vent.type || "") + "</select></div>" +
+      '<div class="form-group"><label class="field-label" for="fs-peep">PEEP</label><input class="input" id="fs-peep" name="peep" type="number" min="0" step="0.5" value="' + attr(vent.peep) + '" placeholder="PEEP"></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-resp-rate">Resp Rate</label><input class="input" id="fs-resp-rate" name="ventRate" type="number" min="0" value="' + attr(vent.rate) + '" placeholder="Resp Rate"></div>' +
+      pairGroup("Tidal Volume / Minute Volume",
+        { id: "fs-tidal", name: "tidalVolume", type: "number", value: vent.tidalVolume, placeholder: "Tidal Volume" },
+        { id: "fs-minute", name: "minuteVolume", type: "number", value: vent.minuteVolume, placeholder: "Minute Volume" }, "/") +
+      '<div class="form-group"><label class="field-label" for="fs-exp-tidal">Expirasi Tidal Volume</label><input class="input" id="fs-exp-tidal" name="expiratoryTidalVolume" type="number" value="' + attr(vent.expiratoryTidalVolume) + '" placeholder="Expirasi Tidal Volume"></div>' +
+      pairGroup("Inspirasi Time / PP",
+        { id: "fs-insp-time", name: "inspiratoryTime", type: "number", step: "0.1", value: vent.inspiratoryTime, placeholder: "Time" },
+        { id: "fs-pp", name: "pp", type: "number", value: vent.pp, placeholder: "PP" }, ":") +
+      '<div class="form-group"><label class="field-label" for="fs-pressure">Pressure / Flow / P.Inspirasi</label><input class="input" id="fs-pressure" name="pressureFlow" value="' + attr(vent.pressureFlow) + '" placeholder="Pressure / Flow / P.Inspirasi"></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-fio2">FiO2 / LPM</label><input class="input" id="fs-fio2" name="fio2" value="' + attr(vent.fio2) + '" placeholder="FiO2 / LPM"></div>' +
+      pairGroup("Ukuran ETT / Batas",
+        { id: "fs-ett", name: "ettSize", value: vent.ettSize, placeholder: "Ukuran" },
+        { id: "fs-ett-limit", name: "ettLimit", value: vent.ettLimit, placeholder: "Batas" }, "/") +
+      '<div class="form-group"><label class="field-label" for="fs-intubasi">Intubasi</label><input class="input" id="fs-intubasi" name="intubationAt" type="datetime-local" value="' + attr(vent.intubationAt) + '"></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-extubasi">Extubasi</label><input class="input" id="fs-extubasi" name="extubationAt" type="datetime-local" value="' + attr(vent.extubationAt) + '"></div>' +
+      "</div></div>" +
+      "</div>" +
+
+      '<div class="fs-form-panel" data-panel="3">' +
+      '<div class="form-section"><div class="form-section-title">' + U.icon("activity", 15) + "Abdomen & Sedasi</div>" +
+      '<div class="form-grid three">' +
+      '<div class="form-group"><label class="field-label" for="fs-abdomen">Lingkar Perut (cm)</label><input class="input" id="fs-abdomen" name="abdominalCircumference" type="number" min="0" step="0.5" value="' + attr(v.abdominalCircumference) + '" placeholder="Lingkar Perut"></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-sedation">Skala Sedasi (Ramsay)</label><input class="input" id="fs-sedation" name="sedationScale" value="' + attr(v.sedationScale) + '" placeholder="Skala Sedasi"></div>' +
+      '<div class="form-group"><label class="field-label" for="fs-bab-note">Keterangan BAB</label><input class="input" id="fs-bab-note" name="babNote" value="' + attr(o.babNote) + '" placeholder="Keterangan BAB"></div>' +
+      "</div></div>" +
+      "</div>" +
+
+      '<div class="fs-form-panel" data-panel="4">' +
+      '<div class="form-section"><div class="fs-repeat-head"><div class="form-section-title">' + U.icon("route", 15) + "Hemodialisa</div>" +
+      '<button type="button" class="btn btn-primary" data-action="flowsheet-add-hemodialisa">' + U.icon("plus", 15) + "Tambah Hemodialisa</button></div>" +
+      '<div class="fs-repeat-cols"><span>Waktu</span><span>Volume (ml)</span><span>Keterangan</span><span></span></div>' +
+      '<div class="fs-repeat-list" id="flowsheet-hd-list">' + hdRows.map(function (row) { return repeatRow("hd", row); }).join("") + "</div></div>" +
+
+      '<div class="form-section"><div class="fs-repeat-head"><div class="form-section-title">' + U.icon("route", 15) + "Pendaraan</div>" +
+      '<button type="button" class="btn btn-primary" data-action="flowsheet-add-pendarahan">' + U.icon("plus", 15) + "Tambah Pendaraan</button></div>" +
+      '<div class="fs-repeat-cols"><span>Waktu</span><span>Volume (ml)</span><span>Keterangan</span><span></span></div>' +
+      '<div class="fs-repeat-list" id="flowsheet-pd-list">' + pdRows.map(function (row) { return repeatRow("pd", row); }).join("") + "</div></div>" +
       "</div>" +
       "</form>";
   }
@@ -561,6 +677,11 @@
       temp: numOrNull(data.get("temp")),
       rr: numOrNull(data.get("rr")),
       spo2: numOrNull(data.get("spo2")),
+      cvp: numOrNull(data.get("cvp")),
+      painScale: numOrNull(data.get("painScale")),
+      incubatorTemp: numOrNull(data.get("incubatorTemp")),
+      abdominalCircumference: numOrNull(data.get("abdominalCircumference")),
+      sedationScale: String(data.get("sedationScale") || "").trim(),
       gcsE: numOrNull(data.get("gcsE")),
       gcsM: numOrNull(data.get("gcsM")),
       gcsV: numOrNull(data.get("gcsV")),
@@ -571,6 +692,45 @@
       reflexLeft: String(data.get("reflexLeft") || "").trim(),
       reflexRight: String(data.get("reflexRight") || "").trim()
     };
+
+    const motor = {
+      upperRight: String(data.get("motorUpperRight") || "").trim(),
+      upperLeft: String(data.get("motorUpperLeft") || "").trim(),
+      lowerRight: String(data.get("motorLowerRight") || "").trim(),
+      lowerLeft: String(data.get("motorLowerLeft") || "").trim()
+    };
+
+    const ventilation = {
+      type: String(data.get("ventType") || "").trim(),
+      peep: numOrNull(data.get("peep")),
+      rate: numOrNull(data.get("ventRate")),
+      tidalVolume: numOrNull(data.get("tidalVolume")),
+      minuteVolume: numOrNull(data.get("minuteVolume")),
+      expiratoryTidalVolume: numOrNull(data.get("expiratoryTidalVolume")),
+      inspiratoryTime: numOrNull(data.get("inspiratoryTime")),
+      pp: numOrNull(data.get("pp")),
+      pressureFlow: String(data.get("pressureFlow") || "").trim(),
+      fio2: String(data.get("fio2") || "").trim(),
+      ettSize: String(data.get("ettSize") || "").trim(),
+      ettLimit: String(data.get("ettLimit") || "").trim(),
+      intubationAt: String(data.get("intubationAt") || "").trim(),
+      extubationAt: String(data.get("extubationAt") || "").trim()
+    };
+
+    function repeatList(prefix) {
+      const times = data.getAll(prefix + "Time");
+      const volumes = data.getAll(prefix + "Volume");
+      const notes = data.getAll(prefix + "Note");
+      const list = [];
+      times.forEach(function (value, index) {
+        const time = String(value || "").trim();
+        const volume = numOrZero(volumes[index]);
+        const note = String(notes[index] || "").trim();
+        if (!time && !volume && !note) return;
+        list.push({ time: time, volume: volume, note: note });
+      });
+      return list;
+    }
 
     const names = data.getAll("intakeName");
     const volumes = data.getAll("intakeVolume");
@@ -596,6 +756,7 @@
       ngtVomit: numOrZero(data.get("ngtVomit")),
       drain2: numOrZero(data.get("drain2")),
       bab: numOrZero(data.get("bab")),
+      babNote: String(data.get("babNote") || "").trim(),
       iwl: numOrZero(data.get("iwl"))
     };
 
@@ -605,9 +766,13 @@
       recordedAt: date + "T" + time + ":00",
       recordedBy: Store.currentUser() ? Store.currentUser().id : "system",
       vitals: vitals,
+      motor: motor,
+      ventilation: ventilation,
       intake: intake,
       ngt: ngt,
       output: output,
+      hemodialisa: repeatList("hd"),
+      pendarahan: repeatList("pd"),
       notes: String(data.get("notes") || "").trim()
     };
 
@@ -698,6 +863,17 @@
         row.querySelectorAll("input").forEach(function (input) { input.value = ""; });
         row.querySelectorAll("select").forEach(function (select) { select.selectedIndex = 0; });
       }
+    },
+    addRepeatRow: function (listId, prefix) {
+      const list = document.getElementById(listId);
+      if (!list) return;
+      list.insertAdjacentHTML("beforeend", repeatRow(prefix, {}));
+      const inputs = list.querySelectorAll("[data-repeat-row]:last-child input");
+      if (inputs.length) inputs[0].focus();
+    },
+    removeRepeatRow: function (button) {
+      const row = button.closest("[data-repeat-row]");
+      if (row) row.remove();
     }
   };
 

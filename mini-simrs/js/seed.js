@@ -349,11 +349,11 @@
     const date = (episode && episode.admission && episode.admission.date) || "2026-11-30";
     const times = ["06:00", "10:00", "14:00", "18:00", "22:00"];
     const seeds = [
-      { sbp: 128, dbp: 82, pulse: 88, temp: 37.2, rr: 20, spo2: 98, urine: 350, iwl: 500 },
-      { sbp: 134, dbp: 86, pulse: 92, temp: 37.6, rr: 22, spo2: 97, urine: 400, iwl: 500 },
-      { sbp: 126, dbp: 80, pulse: 84, temp: 37.4, rr: 20, spo2: 98, urine: 380, iwl: 500 },
-      { sbp: 130, dbp: 84, pulse: 90, temp: 37.8, rr: 21, spo2: 96, urine: 420, iwl: 500 },
-      { sbp: 122, dbp: 78, pulse: 80, temp: 37.1, rr: 19, spo2: 99, urine: 360, iwl: 500 }
+      { sbp: 128, dbp: 82, pulse: 88, temp: 37.2, rr: 20, spo2: 98, urine: 350, iwl: 500, cvp: 8, painScale: 3, incubatorTemp: 36.5, abdominalCircumference: 88, sedationScale: "2" },
+      { sbp: 134, dbp: 86, pulse: 92, temp: 37.6, rr: 22, spo2: 97, urine: 400, iwl: 500, cvp: 9, painScale: 2, incubatorTemp: 36.6, abdominalCircumference: 89, sedationScale: "2" },
+      { sbp: 126, dbp: 80, pulse: 84, temp: 37.4, rr: 20, spo2: 98, urine: 380, iwl: 500, cvp: 7, painScale: 2, incubatorTemp: 36.7, abdominalCircumference: 90, sedationScale: "3" },
+      { sbp: 130, dbp: 84, pulse: 90, temp: 37.8, rr: 21, spo2: 96, urine: 420, iwl: 500, cvp: 8, painScale: 4, incubatorTemp: 36.8, abdominalCircumference: 91, sedationScale: "2" },
+      { sbp: 122, dbp: 78, pulse: 80, temp: 37.1, rr: 19, spo2: 99, urine: 360, iwl: 500, cvp: 6, painScale: 1, incubatorTemp: 36.4, abdominalCircumference: 87, sedationScale: "1" }
     ];
     return seeds.map(function (seed, index) {
       return {
@@ -370,6 +370,11 @@
           temp: seed.temp,
           rr: seed.rr,
           spo2: seed.spo2,
+          cvp: seed.cvp,
+          painScale: seed.painScale,
+          incubatorTemp: seed.incubatorTemp,
+          abdominalCircumference: seed.abdominalCircumference,
+          sedationScale: seed.sedationScale,
           gcsE: 4,
           gcsM: 6,
           gcsV: 5,
@@ -378,12 +383,36 @@
           ekg: "Sinus rhythm",
           iabp: ""
         },
+        motor: {
+          upperRight: "5",
+          upperLeft: "5",
+          lowerRight: "5",
+          lowerLeft: "5"
+        },
+        ventilation: {
+          type: index < 2 ? "Ventilator" : "Nasal kanul",
+          peep: index < 2 ? 5 : null,
+          rate: seed.rr,
+          tidalVolume: index < 2 ? 450 : null,
+          minuteVolume: index < 2 ? 6.3 : null,
+          expiratoryTidalVolume: index < 2 ? 450 : null,
+          inspiratoryTime: index < 2 ? 1 : null,
+          pp: index < 2 ? 18 : null,
+          pressureFlow: index < 2 ? "18/40" : "",
+          fio2: index < 2 ? "40%" : "2 LPM",
+          ettSize: index < 2 ? "7.5" : "",
+          ettLimit: index < 2 ? "21" : "",
+          intubationAt: index === 0 ? date + "T06:00" : "",
+          extubationAt: ""
+        },
         intake: [
           { name: "Ring AS", volume: 500, hours: 8 },
           { name: "Infus RL", volume: 500, hours: 8 }
         ],
         ngt: { name: "Diet cair", volume: 200, hours: 4 },
-        output: { urine: seed.urine, drainWsd: 0, ngtVomit: 0, drain2: 0, bab: 0, iwl: seed.iwl },
+        output: { urine: seed.urine, drainWsd: 0, ngtVomit: 0, drain2: 0, bab: 0, babNote: "", iwl: seed.iwl },
+        hemodialisa: index === 1 ? [{ time: "10:00", volume: 500, note: "HD 4 jam" }] : [],
+        pendarahan: index === 3 ? [{ time: "18:00", volume: 150, note: "Drainase luka" }] : [],
         notes: index % 2 === 0 ? "Observasi pasca tindakan. Pasien tenang, keluhan nyeri ringan." : ""
       };
     });

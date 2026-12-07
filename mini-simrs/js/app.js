@@ -1794,6 +1794,18 @@
       if (App.flowsheet) App.flowsheet.removeIntakeRow(actionEl);
       return;
     }
+    if (action === "flowsheet-add-hemodialisa") {
+      if (App.flowsheet) App.flowsheet.addRepeatRow("flowsheet-hd-list", "hd");
+      return;
+    }
+    if (action === "flowsheet-add-pendarahan") {
+      if (App.flowsheet) App.flowsheet.addRepeatRow("flowsheet-pd-list", "pd");
+      return;
+    }
+    if (action === "flowsheet-remove-repeat") {
+      if (App.flowsheet) App.flowsheet.removeRepeatRow(actionEl);
+      return;
+    }
   }
 
   function submitEklaim(order) {

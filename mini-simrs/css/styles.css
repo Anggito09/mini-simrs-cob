@@ -4717,6 +4717,9 @@ svg {
 .fs-lab-table .fs-sheet-param {
   left: 24px;
 }
+.fs-monitor-table .fs-sheet-param {
+  left: 24px;
+}
 .fs-vertical-label span {
   display: inline-block;
   writing-mode: vertical-rl;
@@ -4883,4 +4886,63 @@ svg {
 }
 .fs-form-panel.active {
   display: block;
+}
+.fs-pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fs-pair .input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.fs-pair-sep {
+  color: var(--muted-2);
+  font-weight: 700;
+}
+.fs-repeat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.fs-repeat-head .form-section-title {
+  margin-bottom: 0;
+}
+.fs-repeat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.fs-repeat-cols {
+  display: grid;
+  grid-template-columns: 0.8fr 1fr 1.6fr 30px;
+  gap: 8px;
+  margin-bottom: 6px;
+  padding: 0 2px;
+  color: var(--muted-2);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.fs-repeat-row {
+  display: grid;
+  grid-template-columns: 0.8fr 1fr 1.6fr 30px;
+  gap: 8px;
+  align-items: center;
+}
+.fs-repeat-row .icon-btn {
+  justify-self: center;
+  color: var(--red-600);
+}
+@media (max-width: 760px) {
+  .fs-repeat-cols {
+    display: none;
+  }
+  .fs-repeat-row {
+    grid-template-columns: 1fr 1fr;
+  }
 }
