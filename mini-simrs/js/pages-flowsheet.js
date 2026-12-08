@@ -740,28 +740,37 @@
     const payer = Store.getPayerForOrder(episode, 1);
     const admission = episode.admission || {};
     return '<header class="fs-print-head">' +
-      '<div class="fs-print-brand"><span>Mini SIMRS</span><strong>FLOWSHEET OBSERVASI INTENSIF</strong><em>ICU / ICCU / PICU / NICU / HCU / PERINA</em></div>' +
+      '<div class="fs-print-title"><strong>FLOWSHEET</strong></div>' +
       '<div class="fs-print-meta">' +
       '<div class="wide"><span>Pasien</span><strong>' + U.escapeHtml(episode.patient.name) + "</strong></div>" +
       "<div><span>No. RM</span><strong>" + U.escapeHtml(episode.patient.rm) + "</strong></div>" +
       "<div><span>No. Registrasi</span><strong>" + U.escapeHtml(episode.regNo) + "</strong></div>" +
       "<div><span>Tanggal</span><strong>" + U.escapeHtml(U.formatDateLong(date)) + "</strong></div>" +
-      "<div><span>Hari rawat</span><strong>Hari ke-" + dayNumber(episode, date) + "</strong></div>" +
       "<div><span>Ruang / Kelas</span><strong>" + U.escapeHtml((admission.room || "-") + " / " + (admission.class || "-")) + "</strong></div>" +
       "<div><span>DPJP</span><strong>" + U.escapeHtml(admission.doctor || "-") + "</strong></div>" +
       "<div><span>Penjamin</span><strong>" + U.escapeHtml(payer ? payer.name : "-") + "</strong></div>" +
       "</div></header>";
   }
+  function signatureMark(seed) {
+    const paths = [
+      "M8 31c13-17 24-19 21-7-2 9 7 12 16 2 8-9 17-13 15-2-2 9 7 11 18 1 10-9 20-12 24-4 3 7 11 8 22 2 9-5 19-7 28-4",
+      "M7 30c8-14 20-20 18-8-1 8 7 11 16 3 9-8 18-13 16-2-1 8 7 11 17 3 9-7 18-11 23-5 5 6 13 6 25 1 9-4 19-4 29 0",
+      "M6 34c15-21 27-24 23-9-3 11 6 13 15 3 10-11 19-15 17-3-2 10 6 12 18 2 11-9 21-13 25-5 4 7 14 8 26 2"
+    ];
+    const index = Math.abs(String(seed || "").split("").reduce(function (sum, char) { return sum + char.charCodeAt(0); }, 0)) % paths.length;
+    return '<svg class="fs-sign-mark" viewBox="0 0 180 44" aria-hidden="true"><path d="' + paths[index] +
+      '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
 
   function printSignature(episode) {
     const doctor = episode.admission ? episode.admission.doctor : "";
+    const nurse = (episode.admission && episode.admission.nurse) || "Ns. Rina Kartika";
     return '<div class="fs-print-sign">' +
-      "<div><span>Dokter DPJP</span><strong>" + (doctor ? U.escapeHtml(doctor) : "&nbsp;") + "</strong><em>(................................)</em></div>" +
-      "<div><span>Perawat Penanggung Jawab</span><strong>&nbsp;</strong><em>(................................)</em></div>" +
+      "<div><span>Dokter DPJP</span>" + signatureMark(doctor) + "<strong>" + (doctor ? U.escapeHtml(doctor) : "&nbsp;") + "</strong><em>(................................)</em></div>" +
+      "<div><span>Perawat Penanggung Jawab</span>" + signatureMark(nurse) + "<strong>" + U.escapeHtml(nurse) + "</strong><em>(................................)</em></div>" +
       "</div>" +
-      '<div class="fs-print-foot">Dicetak ' + U.escapeHtml(U.formatDateTime(U.nowISO())) + " · Mini SIMRS</div>";
+      '<div class="fs-print-foot">Dicetak ' + U.escapeHtml(U.formatDateTime(U.nowISO())) + " &middot; Mini SIMRS</div>";
   }
-
   function printPage(episode, date) {
     const entries = Store.flowsheetEntries(episode, date);
     const main = '<section class="fs-print-page">' +
