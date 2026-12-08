@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = "periksa-simrs-cob-v1";
   const FLOWSHEET_RESET_KEY = "periksa-simrs-flowsheet-empty-v1";
-  const FLOWSHEET_SAMPLE_KEY = "periksa-simrs-flowsheet-sample-v3";
+  const FLOWSHEET_SAMPLE_KEY = "periksa-simrs-flowsheet-sample-v4";
   const SAMPLE_ENTRY_ID = /^(FS-SAMPLE-|FS-\d+-S\d+$)/;
   const SAMPLE_LAB_ID = /^(LAB-SAMPLE-|LAB-\d+-S\d+$)/;
   const FINAL_STATUSES = ["verified", "partial", "approved", "rejected"];
@@ -53,26 +53,30 @@
       return false;
     }
     const episodes = state.episodes || [];
-    const episode = episodes.find(function (item) { return item.id === state.selectedEpisodeId; }) || episodes[0];
-    if (!episode) return false;
-    if (!episode.flowsheet) episode.flowsheet = { entries: [] };
-    if (!Array.isArray(episode.flowsheet.entries)) episode.flowsheet.entries = [];
-    if (!Array.isArray(episode.labResults)) episode.labResults = [];
+    if (!episodes.length) return false;
+    const days = [window.U.todayISO(-3), window.U.todayISO(-2), window.U.todayISO(-1), window.U.todayISO()];
 
-    episode.flowsheet.entries = episode.flowsheet.entries.filter(function (entry) {
-      return !SAMPLE_ENTRY_ID.test(String(entry && entry.id));
-    });
-    episode.labResults = episode.labResults.filter(function (result) {
-      return !SAMPLE_LAB_ID.test(String(result && result.id));
-    });
+    episodes.forEach(function (episode) {
+      if (!episode) return;
+      if (!episode.flowsheet) episode.flowsheet = { entries: [] };
+      if (!Array.isArray(episode.flowsheet.entries)) episode.flowsheet.entries = [];
+      if (!Array.isArray(episode.labResults)) episode.labResults = [];
 
-    [window.U.todayISO(-3), window.U.todayISO(-2), window.U.todayISO(-1), window.U.todayISO()].forEach(function (day, index) {
-      if (typeof window.buildSampleFlowsheet === "function") {
-        episode.flowsheet.entries = episode.flowsheet.entries.concat(window.buildSampleFlowsheet(episode, day, index));
-      }
-      if (typeof window.buildSampleLabs === "function") {
-        episode.labResults = episode.labResults.concat(window.buildSampleLabs(episode, day, index));
-      }
+      episode.flowsheet.entries = episode.flowsheet.entries.filter(function (entry) {
+        return !SAMPLE_ENTRY_ID.test(String(entry && entry.id));
+      });
+      episode.labResults = episode.labResults.filter(function (result) {
+        return !SAMPLE_LAB_ID.test(String(result && result.id));
+      });
+
+      days.forEach(function (day, index) {
+        if (typeof window.buildSampleFlowsheet === "function") {
+          episode.flowsheet.entries = episode.flowsheet.entries.concat(window.buildSampleFlowsheet(episode, day, index));
+        }
+        if (typeof window.buildSampleLabs === "function") {
+          episode.labResults = episode.labResults.concat(window.buildSampleLabs(episode, day, index));
+        }
+      });
     });
     return true;
   }
