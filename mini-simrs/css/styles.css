@@ -6070,7 +6070,7 @@ body.fs-print-mode .fs-print-soap-page .fs-soap-text {
 
   .fs-med-table tbody td.fs-sheet-cell.has-data {
     background-color: #fff;
-    background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgba(13, 148, 136, 0.18) 4px 5px);
+    background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgba(13, 148, 136, 0.38) 4px 6px);
   }
 
   .fs-med-table tbody td.fs-sheet-cell:not(.has-data) {
