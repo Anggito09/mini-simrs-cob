@@ -540,11 +540,88 @@
     return /0003$/.test(id) || /Rina Wijaya/i.test(name);
   }
 
+  function expandHourlyProfile(profile) {
+    const expanded = Object.assign({}, profile);
+    ["sbp", "dbp", "pulse", "temp", "rr", "spo2", "cvp", "pain", "abd", "urine", "drain"].forEach(function (key) {
+      const source = profile[key] || [];
+      expanded[key] = [];
+      for (let index = 0; index < 24; index++) {
+        const baseIndex = Math.min(source.length - 1, Math.floor(index / 2));
+        const base = Number(source[baseIndex]);
+        if (index % 2 === 0) {
+          expanded[key].push(base);
+          continue;
+        }
+        const next = Number(source[Math.min(source.length - 1, baseIndex + 1)]);
+        const mid = (base + next) / 2;
+        expanded[key].push(Number.isInteger(base) && Number.isInteger(next) ? Math.round(mid) : Math.round(mid * 10) / 10);
+      }
+    });
+    expanded.sed = [];
+    expanded.notes = [];
+    for (let index = 0; index < 24; index++) {
+      const sourceIndex = Math.min((profile.sed || []).length - 1, Math.floor(index / 2));
+      expanded.sed.push((profile.sed || [])[sourceIndex] || "");
+      const noteIndex = Math.min((profile.notes || []).length - 1, Math.floor(index / 2));
+      expanded.notes.push((profile.notes || [])[noteIndex] || "");
+    }
+    return expanded;
+  }
+
+  function buildSampleSoap(phase, index, dying) {
+    if (index % 8 !== 0) {
+      return { subjective: "", objective: "", assessment: "", plan: "", instruction: "", doctor: "", verifier: "" };
+    }
+    if (dying) {
+      return {
+        subjective: index === 0 ? "Keluarga menyampaikan pasien makin lemah dan tidak sadar." : "Tidak ada keluhan baru dari keluarga.",
+        objective: "GCS menurun, akral dingin, urine sedikit, tanda perfusi buruk.",
+        assessment: "Syok berat dengan penurunan kesadaran, perburukan multi organ.",
+        plan: "Resusitasi cairan, vasopresor, monitoring ketat, komunikasi keluarga.",
+        instruction: "Lanjutkan terapi suportif dan evaluasi tanda vital tiap jam.",
+        doctor: "dr. Andi Pratama, Sp.AN",
+        verifier: "Ns. Rina Kartika"
+      };
+    }
+    const texts = [
+      {
+        subjective: "Pasien mengeluh nyeri luka operasi, skala nyeri 4.",
+        objective: "KU sedang, luka operasi kering, tanda vital stabil, urine cukup.",
+        assessment: "Post laparotomi hari ke-1, nyeri akut terkontrol.",
+        plan: "Analgetik, mobilisasi bertahap, monitoring balance cairan.",
+        instruction: "Lanjutkan antibiotik dan analgetik sesuai jadwal."
+      },
+      {
+        subjective: "Nyeri luka berkurang, pasien sudah mulai duduk.",
+        objective: "KU baik, tanda vital stabil, intake oral bertahap.",
+        assessment: "Pemulihan post operasi, risiko infeksi terkendali.",
+        plan: "Lanjutkan mobilisasi, edukasi diet, monitoring luka.",
+        instruction: "Ganti balutan sesuai jadwal, evaluasi laboratorium besok."
+      },
+      {
+        subjective: "Pasien nyaman, tidak ada keluhan berarti.",
+        objective: "KU baik, tanda vital stabil, luka operasi baik.",
+        assessment: "Kondisi membaik, siap pindah ruang rawat.",
+        plan: "Edukasi perawatan luka dan tanda bahaya.",
+        instruction: "Rencana pindah ruang rawat biasa."
+      },
+      {
+        subjective: "Pasien dan keluarga sudah memahami edukasi pulang.",
+        objective: "KU baik, tanda vital stabil, luka operasi kering.",
+        assessment: "Kondisi stabil, siap rawat jalan.",
+        plan: "Kontrol poliklinik, edukasi obat pulang.",
+        instruction: "Pasien boleh pulang dengan kontrol 1 minggu."
+      }
+    ];
+    const text = texts[Math.min(3, Math.max(0, Number(phase) || 0))];
+    return Object.assign({}, text, { doctor: "dr. Andi Pratama, Sp.PD", verifier: "Ns. Rina Kartika" });
+  }
   function buildSampleFlowsheet(episode, date, dayIndex) {
     const day = date || (episode && episode.admission && episode.admission.date) || U.todayISO();
     const phase = Math.max(0, Math.min(3, Number(dayIndex) || 0));
     const suffix = String((episode && episode.id) || "").replace(/[^0-9]/g, "").slice(-6) || "000001";
-    const times = ["06:00", "08:00", "10:00", "12:00", "14:00", "16:00", "18:00", "20:00", "22:00", "00:00", "02:00", "04:00"];
+    const times = [];
+    for (let hour = 6; hour < 30; hour++) times.push(String(hour % 24).padStart(2, "0") + ":00");
     const dyingProfiles = [
       {
         sbp: [112, 118, 124, 120, 116, 122, 128, 126, 120, 114, 110, 116],
@@ -774,7 +851,7 @@
       }
     ];
     const isDying = isDyingEpisode(episode);
-    const p = (isDying ? dyingProfiles : improvingProfiles)[phase];
+    const p = expandHourlyProfile((isDying ? dyingProfiles : improvingProfiles)[phase]);
 
     return times.map(function (time, index) {
       const dying = isDying && phase === 3;
@@ -792,13 +869,13 @@
       const gcsV = dying ? (index === 0 ? 3 : 1) : (phase === 0 ? 1 : (phase === 1 && index < 2 ? 1 : (index < 4 ? 4 : 5)));
       const motor = dying ? (index >= 8 ? "2" : (index >= 1 ? "4" : "5")) : (phase === 0 || (phase === 1 && index < 2) ? "4" : "5");
       const bab = dying ? (index === 6 ? 100 : 0) : (phase > 0 && index === 6 ? 100 : 0);
-      const hd = phase === 0 && index === 2 ? [{ time: "10:00", volume: 1200, note: "HD 4 jam, UF 1.200 ml" }] : [];
+      const hd = phase === 0 && index === 4 ? [{ time: "10:00", volume: 1200, note: "HD 4 jam, UF 1.200 ml" }] : [];
       let pd = [];
       if (phase === 0 && index === 0) pd = [{ time: "06:00", volume: 100, note: "Drain luka operasi" }];
-      if (phase === 0 && index === 6) pd = [{ time: "18:00", volume: 75, note: "Drain luka operasi" }];
-      if (phase === 1 && index === 1) pd = [{ time: "08:00", volume: 50, note: "Drain luka operasi" }];
-      if (phase === 2 && index === 4) pd = [{ time: "14:00", volume: 25, note: "Drain luka operasi" }];
-      if (dying && index === 6) pd = [{ time: "18:00", volume: 250, note: "Perdarahan GI / melena" }];
+      if (phase === 0 && index === 12) pd = [{ time: "18:00", volume: 75, note: "Drain luka operasi" }];
+      if (phase === 1 && index === 2) pd = [{ time: "08:00", volume: 50, note: "Drain luka operasi" }];
+      if (phase === 2 && index === 8) pd = [{ time: "14:00", volume: 25, note: "Drain luka operasi" }];
+      if (dying && index === 12) pd = [{ time: "18:00", volume: 250, note: "Perdarahan GI / melena" }];
       const entryDate = Number(time.slice(0, 2)) < 6 ? shiftISODate(day, 1) : day;
 
       return {
@@ -849,27 +926,28 @@
           extubationAt: dying ? "" : (phase > 0 ? U.todayISO(-1) + "T10:00" : "")
         },
         intake: dying
-          ? [{ name: "NaCl 0.9%", volume: 50, hours: 2 }]
+          ? [{ name: "NaCl 0.9%", volume: 25, hours: 1 }]
           : (phase === 0
-            ? [{ name: "RL", volume: 125, hours: 2 }, { name: "NaCl 0.9%", volume: 125, hours: 2 }]
-            : [{ name: "RL", volume: 125, hours: 2 }, { name: "Ring AS", volume: 125, hours: 2 }]),
+            ? [{ name: "RL", volume: 65, hours: 1 }, { name: "NaCl 0.9%", volume: 60, hours: 1 }]
+            : [{ name: "RL", volume: 65, hours: 1 }, { name: "Ring AS", volume: 65, hours: 1 }]),
         ngt: dying
           ? { name: "", volume: 0, hours: 0 }
           : (phase === 0
             ? { name: "", volume: 0, hours: 0 }
-            : { name: "Olime", volume: index % 2 === 0 ? 100 : 0, hours: 2 }),
+            : { name: "Olime", volume: index % 2 === 0 ? 50 : 0, hours: 1 }),
         output: {
-          urine: p.urine[index],
-          drainWsd: p.drain[index],
+          urine: Math.round(p.urine[index] / 2),
+          drainWsd: Math.round(p.drain[index] / 2),
           ngtVomit: 0,
           drain2: 0,
           bab: bab,
           babNote: dying && bab ? "Melena" : (bab ? "Lembek" : ""),
-          iwl: 40
+          iwl: 20
         },
         hemodialisa: hd,
         pendarahan: pd,
-        notes: p.notes[index]
+        notes: p.notes[index],
+        soap: buildSampleSoap(phase, index, isDying)
       };
     });
   }

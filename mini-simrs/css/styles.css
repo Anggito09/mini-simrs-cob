@@ -5306,6 +5306,8 @@ svg {
   border-top: 2px solid #d4e3e6;
 }
 .fs-fluid-table {
+  width: max-content;
+  min-width: 2200px;
   table-layout: fixed;
 }
 .fs-fluid-table .fs-sheet-param {
@@ -5315,10 +5317,35 @@ svg {
   white-space: normal;
 }
 .fs-fluid-table .fs-sheet-cell {
-  min-width: 40px;
-  font-size: 9.5px;
-  line-height: 1.25;
-  white-space: normal;
+  width: 34px;
+  min-width: 34px;
+  max-width: 34px;
+  padding: 4px 2px;
+  font-size: 9px;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+.fs-fluid-table .fs-hour-group {
+  font-size: 9px;
+  letter-spacing: 0;
+}
+.fs-fluid-table .fs-cm-head,
+.fs-fluid-table .fs-ca-head {
+  height: 22px;
+  padding: 2px 1px;
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #62757d;
+  background: #f3f8f7;
+}
+.fs-fluid-table .fs-cm {
+  background: #f4fbf8;
+}
+.fs-fluid-table .fs-ca {
+  background: #fffefb;
+  color: #566a72;
 }
 .fs-fluid-summary-wrap {
   padding: 12px 14px 16px;
@@ -5878,5 +5905,83 @@ svg {
   }
   .fs-point-label {
     opacity: 0 !important;
+  }
+}
+
+/* SOAP / SCAP */
+.fs-soap-block { margin-top: 12px; }
+.fs-soap-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 13px 16px 11px;
+  background: linear-gradient(180deg, #fffefb, #f8f6ee);
+  border-bottom: 1px solid #ece7da;
+  color: #42565f;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.fs-soap-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+.fs-soap-table th {
+  padding: 8px 12px !important;
+  background: #f4f8f7 !important;
+  color: #3f5b58 !important;
+  font-size: 10px !important;
+  letter-spacing: 0.05em;
+  text-align: left !important;
+}
+.fs-soap-cell {
+  padding: 12px 14px !important;
+  white-space: normal !important;
+  vertical-align: top;
+  text-align: left !important;
+}
+.fs-soap-text {
+  color: #2e3a3d;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.fs-soap-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed #e4e9ea;
+  color: #6b7c82;
+  font-size: 10.5px;
+}
+.fs-soap-meta span:first-child {
+  color: var(--teal-700);
+  font-weight: 800;
+}
+.fs-soap-empty {
+  padding: 22px 14px !important;
+  color: #8a999f;
+  text-align: center !important;
+  font-size: 12px;
+}
+body.fs-print-mode .fs-print-soap-page .fs-soap-table {
+  width: 100% !important;
+  min-width: 0 !important;
+  table-layout: fixed;
+}
+body.fs-print-mode .fs-print-soap-page .fs-soap-cell {
+  padding: 9px 10px !important;
+}
+body.fs-print-mode .fs-print-soap-page .fs-soap-text {
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+@media screen {
+  .fs-sheet-card .fs-sheet-block {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 420px;
   }
 }
