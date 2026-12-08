@@ -1573,9 +1573,17 @@
     }
     document.querySelectorAll(".fs-point.is-active").forEach(function (node) { node.classList.remove("is-active"); });
 
+    const farmasiBox = document.getElementById("farmasi-suggest");
+    if (farmasiBox && !event.target.closest(".farmasi-search")) farmasiBox.classList.remove("open");
+
     const actionEl = event.target.closest("[data-action]");
     if (!actionEl) return;
     const action = actionEl.dataset.action;
+
+    if (action.indexOf("farmasi-") === 0) {
+      if (App.farmasi) App.farmasi.handleAction(action, actionEl, event);
+      return;
+    }
 
     if (action === "modal-backdrop") {
       if (event.target === actionEl) C.closeModal();
@@ -1880,6 +1888,9 @@
 
   function handleChange(event) {
     const target = event.target;
+    if (target.dataset.action && target.dataset.action.indexOf("farmasi-") === 0) {
+      if (App.farmasi && App.farmasi.handleChange(target)) return;
+    }
     if (target.matches("[data-action='switch-role']")) {
       handleRoleSwitch(target.value);
       return;
@@ -1966,6 +1977,9 @@
 
   function handleInput(event) {
     const target = event.target;
+    if (target.dataset.action && target.dataset.action.indexOf("farmasi-") === 0) {
+      if (App.farmasi && App.farmasi.handleInput(target)) return;
+    }
     if (target.matches("[data-bpjs-eligible]")) updateBpjsBaseTotal();
     if (target.matches("[data-verify-approved]")) updateVerifyDifference();
   }
@@ -2005,6 +2019,7 @@
   }
 
   function handleKeydown(event) {
+    if (App.farmasi && App.farmasi.handleKeydown(event)) return;
     if (event.key === "Enter" || event.key === " ") {
       const point = event.target.closest ? event.target.closest(".fs-point") : null;
       if (point) {

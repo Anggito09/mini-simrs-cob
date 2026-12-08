@@ -164,6 +164,7 @@
     { route: "registration", label: "Pendaftaran", icon: "userplus", group: "Operasional", roles: ["admin", "pendaftaran"] },
     { route: "inpatient", label: "Rawat Inap", icon: "bed", group: "Operasional", roles: ["admin", "pendaftaran", "dokter", "coder", "kasir", "verifikator"] },
     { route: "flowsheet", label: "Flowsheet", icon: "activity", group: "Operasional", roles: ["admin", "dokter", "verifikator"] },
+    { route: "farmasi", label: "Farmasi", icon: "pill", group: "Operasional", roles: ["admin", "pendaftaran", "dokter", "coder", "kasir", "verifikator"] },
     { route: "billing", label: "Billing & Koding", icon: "receipt", group: "Klaim & Keuangan", roles: ["admin", "dokter", "coder", "verifikator", "kasir"] },
     { route: "claims", label: "Klaim & Verifikasi", icon: "filecheck", group: "Klaim & Keuangan", roles: ["admin", "coder", "verifikator"] },
     { route: "cashier", label: "Kasir", icon: "wallet", group: "Klaim & Keuangan", roles: ["admin", "kasir", "verifikator"] },
@@ -568,7 +569,19 @@
     return expanded;
   }
 
-  function buildSampleSoap(phase, index, dying) {
+  function buildSampleSoap(phase, index, dying, finalDay) {
+    if (dying && finalDay && phase === 3 && index === 22) {
+      return {
+        subjective: "Keluarga mendampingi pasien; pasien tidak sadar dan napas melemah.",
+        objective: "Pasien tidak responsif, nadi tidak teraba, napas berhenti, refleks negatif; henti jantung pukul 04:20.",
+        assessment: "Pasien meninggal dunia pukul 04:20.",
+        plan: "Dokumentasi kematian, verifikasi dokter, edukasi keluarga, pemulasaraan jenazah.",
+        instruction: "Keluarga mendampingi; pemulasaraan sesuai SOP.",
+        death: true,
+        doctor: "dr. Andi Pratama, Sp.AN",
+        verifier: "Ns. Rina Kartika"
+      };
+    }
     if (index % 8 !== 0) {
       return { subjective: "", objective: "", assessment: "", plan: "", instruction: "", doctor: "", verifier: "" };
     }
@@ -851,10 +864,12 @@
       }
     ];
     const isDying = isDyingEpisode(episode);
+    const finalDay = day === window.U.todayISO();
     const p = expandHourlyProfile((isDying ? dyingProfiles : improvingProfiles)[phase]);
 
     return times.map(function (time, index) {
       const dying = isDying && phase === 3;
+      const isDeathEntry = dying && finalDay && phase === 3 && index === 22;
       const ventilated = phase === 0 || (phase === 1 && index < 2) || (dying && index >= 1);
       const ventType = dying
         ? (index >= 1 ? "Ventilator" : "HFNC")
@@ -877,12 +892,13 @@
       if (phase === 2 && index === 8) pd = [{ time: "14:00", volume: 25, note: "Drain luka operasi" }];
       if (dying && index === 12) pd = [{ time: "18:00", volume: 250, note: "Perdarahan GI / melena" }];
       const entryDate = Number(time.slice(0, 2)) < 6 ? shiftISODate(day, 1) : day;
+      const entryTime = isDeathEntry ? "04:20" : time;
 
       return {
-        id: "FS-SAMPLE-" + suffix + "-D" + (phase + 1) + "-" + time.replace(":", ""),
+        id: "FS-SAMPLE-" + suffix + "-D" + (phase + 1) + "-" + entryTime.replace(":", ""),
         date: entryDate,
-        time: time,
-        recordedAt: entryDate + "T" + time + ":00+07:00",
+        time: entryTime,
+        recordedAt: entryDate + "T" + entryTime + ":00+07:00",
         recordedBy: "Ns. Rina Kartika",
         vitals: {
           sbp: p.sbp[index],
@@ -946,8 +962,8 @@
         },
         hemodialisa: hd,
         pendarahan: pd,
-        notes: p.notes[index],
-        soap: buildSampleSoap(phase, index, isDying)
+        notes: dying && phase === 3 && !finalDay && index >= 22 ? "Henti napas, asistol; resusitasi tidak dilakukan sesuai DNR" : p.notes[index],
+        soap: buildSampleSoap(phase, index, isDying, finalDay)
       };
     });
   }
@@ -1318,6 +1334,14 @@
         autoSelectCobBpjs: true
       },
       episodes: [ep1, ep2, ep3],
+      farmasi: {
+        payer: "umum",
+        items: [
+          { id: "1298177200", code: "1298177200", name: "Paracetamol 500 mg", unit: "Tablet", category: "Analgesik / Antipiretik", qty: 2, hargaPT: 4000, hargaRS: 5000 },
+          { id: "1298177400", code: "1298177400", name: "Ceftriaxone 1 g", unit: "Vial", category: "Antibiotik", qty: 1, hargaPT: 40000, hargaRS: 50000 },
+          { id: "1298177500", code: "1298177500", name: "Omeprazole 40 mg", unit: "Vial", category: "Gastrointestinal", qty: 1, hargaPT: 12000, hargaRS: 15000 }
+        ]
+      },
       audit: [
         buildAudit(
           "AUD-00001",

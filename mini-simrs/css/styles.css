@@ -6067,4 +6067,549 @@ body.fs-print-mode .fs-print-soap-page .fs-soap-text {
     content-visibility: auto;
     contain-intrinsic-size: auto 420px;
   }
+
+  .fs-med-table tbody td.fs-sheet-cell:not(.has-data) {
+    background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgba(13, 148, 136, 0.08) 6px 7px);
+  }
+}
+
+/* ---------- Farmasi ---------- */
+.farmasi-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 20px;
+  align-items: start;
+}
+
+.farmasi-main {
+  min-width: 0;
+}
+
+.farmasi-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 28px 32px 64px;
+  color: #fff;
+  background: linear-gradient(135deg, #0f766e 0%, #0d9488 54%, #14b8a6 100%);
+  border-radius: 22px;
+  box-shadow: 0 18px 45px rgba(13, 148, 136, 0.2);
+}
+
+.farmasi-hero::before {
+  content: "";
+  position: absolute;
+  inset: -40% -10% auto auto;
+  width: 340px;
+  height: 340px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.2), transparent 65%);
+  pointer-events: none;
+}
+
+.farmasi-hero::after {
+  content: "";
+  position: absolute;
+  inset: auto 22px -70px auto;
+  width: 220px;
+  height: 220px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.farmasi-hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 9px;
+  margin-bottom: 10px;
+  color: #d5fff8;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+}
+
+.farmasi-hero h1 {
+  position: relative;
+  z-index: 1;
+  color: #fff;
+  font-size: clamp(24px, 2.4vw, 32px);
+  font-weight: 760;
+  letter-spacing: -0.7px;
+  line-height: 1.15;
+}
+
+.farmasi-hero p {
+  position: relative;
+  z-index: 1;
+  max-width: 560px;
+  margin-top: 7px;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 12px;
+}
+
+.farmasi-toolbar {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: end;
+  padding: 16px 18px;
+  margin: -46px 22px 18px;
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 14px 40px rgba(9, 35, 52, 0.11);
+  backdrop-filter: blur(8px);
+}
+
+.farmasi-toolbar-field {
+  min-width: 0;
+}
+
+.farmasi-add-button {
+  min-height: 42px;
+  height: 42px;
+  padding: 0 20px;
+  box-shadow: 0 8px 20px rgba(13, 148, 136, 0.24);
+}
+
+.farmasi-search {
+  position: relative;
+}
+
+.farmasi-search > .icon {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  z-index: 1;
+  width: 15px;
+  height: 15px;
+  color: var(--slate-400);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.farmasi-search > .input {
+  min-height: 42px;
+  padding-left: 34px;
+  background: #fff;
+}
+
+.farmasi-suggest {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  z-index: 40;
+  display: none;
+  max-height: 300px;
+  padding: 6px;
+  overflow: auto;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+}
+
+.farmasi-suggest.open {
+  display: block;
+}
+
+.farmasi-suggest-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 10px;
+  color: var(--text);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+}
+
+.farmasi-suggest-item:hover,
+.farmasi-suggest-item:focus-visible {
+  background: var(--teal-50);
+}
+
+.farmasi-suggest-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.farmasi-suggest-copy strong {
+  color: var(--navy-800);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.farmasi-suggest-copy span {
+  color: var(--muted-2);
+  font-size: 9.5px;
+}
+
+.farmasi-suggest-price {
+  flex: 0 0 auto;
+  color: var(--teal-700);
+  font-size: 10.5px;
+  font-weight: 750;
+}
+
+.farmasi-no-match {
+  padding: 14px 10px;
+  color: var(--muted-2);
+  font-size: 10.5px;
+  text-align: center;
+}
+
+.farmasi-list-card {
+  overflow: hidden;
+}
+
+.farmasi-table-wrap {
+  overflow-x: auto;
+}
+
+.farmasi-table {
+  min-width: 920px;
+}
+
+.farmasi-check-col {
+  width: 40px;
+  text-align: center;
+}
+
+.farmasi-table input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--teal-600);
+  cursor: pointer;
+}
+
+.farmasi-table tbody tr.is-selected {
+  background: #f0fdfa;
+}
+
+.farmasi-code {
+  color: var(--teal-700);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 650;
+}
+
+.qty-stepper {
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+}
+
+.qty-btn {
+  display: grid;
+  width: 26px;
+  height: 28px;
+  padding: 0;
+  color: var(--slate-600);
+  background: var(--slate-50);
+  border: 0;
+  place-items: center;
+}
+
+.qty-btn:hover {
+  color: var(--teal-700);
+  background: var(--teal-50);
+}
+
+.qty-btn .icon {
+  width: 11px;
+  height: 11px;
+}
+
+.qty-input {
+  width: 42px;
+  height: 28px;
+  padding: 0;
+  color: var(--navy-800);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  background: #fff;
+  border: 0;
+  outline: 0;
+  -moz-appearance: textfield;
+}
+
+.qty-input::-webkit-outer-spin-button,
+.qty-input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.farmasi-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  background: var(--slate-50);
+  border-top: 1px solid var(--line);
+}
+
+.farmasi-page-info {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.farmasi-pager {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.farmasi-page-btn {
+  display: grid;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  color: var(--slate-600);
+  font-size: 10.5px;
+  font-weight: 650;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  place-items: center;
+}
+
+.farmasi-page-btn:hover:not(:disabled) {
+  background: #fff;
+  border-color: var(--line);
+}
+
+.farmasi-page-btn.active {
+  color: #fff;
+  background: var(--teal-600);
+  border-color: var(--teal-600);
+}
+
+.farmasi-page-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+.farmasi-page-ellipsis {
+  padding: 0 4px;
+  color: var(--muted-2);
+  font-size: 10px;
+}
+
+.farmasi-perpage {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted-2);
+  font-size: 9.5px;
+}
+
+.farmasi-perpage .select {
+  width: auto;
+  min-height: 28px;
+  padding: 4px 24px 4px 8px;
+  font-size: 10.5px;
+}
+
+.farmasi-side {
+  position: sticky;
+  top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.farmasi-summary {
+  overflow: hidden;
+}
+
+.farmasi-summary-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  background: #f6f7ff;
+  border: 1px solid #e4e7fb;
+  border-radius: 12px;
+}
+
+.farmasi-summary-total span {
+  color: var(--slate-500);
+  font-size: 10.5px;
+  font-weight: 650;
+}
+
+.farmasi-summary-total strong {
+  color: var(--navy-900);
+  font-size: 15px;
+  font-weight: 780;
+  white-space: nowrap;
+}
+
+.farmasi-summary-total.is-pt {
+  background: var(--teal-50);
+  border-color: #d5f5ee;
+}
+
+.farmasi-class-head {
+  display: flex;
+  justify-content: space-between;
+  margin: 16px 0 6px;
+  padding-top: 14px;
+  color: var(--muted-2);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-top: 1px solid var(--line);
+}
+
+.farmasi-class-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px dashed #edf1f4;
+}
+
+.farmasi-class-row:last-child {
+  border-bottom: 0;
+}
+
+.farmasi-class-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.farmasi-class-row strong {
+  color: var(--slate-700);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.farmasi-class-row > div span {
+  color: var(--muted-2);
+  font-size: 9px;
+}
+
+.farmasi-class-row > span {
+  color: var(--navy-900);
+  font-size: 11.5px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.farmasi-note {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  color: #0f766e;
+  font-size: 10px;
+  line-height: 1.45;
+  background: var(--teal-50);
+  border: 1px solid #d6f5ee;
+  border-radius: 10px;
+}
+
+.farmasi-note .icon {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.farmasi-rule {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  font-size: 10.5px;
+  border-bottom: 1px dashed #edf1f4;
+}
+
+.farmasi-rule:first-child {
+  padding-top: 0;
+}
+
+.farmasi-rule:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.farmasi-rule span {
+  color: var(--muted);
+}
+
+.farmasi-rule strong {
+  color: var(--navy-800);
+  font-weight: 650;
+  text-align: right;
+}
+
+@media (max-width: 1180px) {
+  .farmasi-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .farmasi-side {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .farmasi-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+    margin-right: 14px;
+    margin-left: 14px;
+  }
+
+  .farmasi-add-button {
+    width: 100%;
+  }
+
+  .farmasi-hero {
+    padding: 24px 22px 58px;
+  }
+
+  .farmasi-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .farmasi-hero h1 {
+    font-size: 24px;
+  }
+
+  .farmasi-pagination {
+    align-items: flex-start;
+  }
+
+  .farmasi-table {
+    min-width: 840px;
+  }
 }

@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = "periksa-simrs-cob-v1";
   const FLOWSHEET_RESET_KEY = "periksa-simrs-flowsheet-empty-v1";
-  const FLOWSHEET_SAMPLE_KEY = "periksa-simrs-flowsheet-sample-v10";
+  const FLOWSHEET_SAMPLE_KEY = "periksa-simrs-flowsheet-sample-v12";
   const SAMPLE_ENTRY_ID = /^(FS-SAMPLE-|FS-\d+-S\d+$)/;
   const SAMPLE_LAB_ID = /^(LAB-SAMPLE-|LAB-\d+-S\d+$)/;
   const FINAL_STATUSES = ["verified", "partial", "approved", "rejected"];
@@ -115,6 +115,9 @@
     if (!state.settings) state.settings = {};
     if (!state.episodes) state.episodes = [];
     if (!state.audit) state.audit = [];
+    if (!state.farmasi) state.farmasi = { payer: "umum", items: [] };
+    if (!state.farmasi.payer) state.farmasi.payer = "umum";
+    if (!Array.isArray(state.farmasi.items)) state.farmasi.items = [];
     if (!state.sequences) {
       state.sequences = {
         episode: 3, claim: 3, receipt: 1, payment: 1, item: 9, audit: (state.audit.length + 1), registration: 1103
