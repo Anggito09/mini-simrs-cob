@@ -4309,7 +4309,7 @@ svg {
 .fs-hour-label {
   fill: var(--muted-2);
   font-family: var(--font);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
 }
 .fs-vital-label {
@@ -5300,6 +5300,64 @@ svg {
   color: #b6c2c9;
 }
 
+.fs-monitor-table tr.fs-group-start td,
+.fs-lab-table tr.fs-group-start td,
+.fs-fluid-table tr.fs-group-start td {
+  border-top: 2px solid #d4e3e6;
+}
+.fs-fluid-table {
+  table-layout: fixed;
+}
+.fs-fluid-table .fs-sheet-param {
+  width: 168px;
+  min-width: 168px;
+  line-height: 1.3;
+  white-space: normal;
+}
+.fs-fluid-table .fs-sheet-cell {
+  min-width: 40px;
+  font-size: 9.5px;
+  line-height: 1.25;
+  white-space: normal;
+}
+.fs-fluid-summary-wrap {
+  padding: 12px 14px 16px;
+  border-top: 1px solid #e7ecec;
+  background: linear-gradient(180deg, #fbfdfc, #fffefb);
+}
+.fs-fluid-summary-title {
+  margin-bottom: 8px;
+  color: #42565f;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.fs-fluid-summary {
+  min-width: 0;
+  table-layout: auto;
+  font-size: 10px;
+}
+.fs-fluid-summary th {
+  height: 26px;
+  font-size: 8px;
+}
+.fs-fluid-summary td {
+  padding: 5px 7px;
+}
+.fs-fluid-summary td.pos {
+  color: var(--teal-700);
+  font-weight: 800;
+}
+.fs-fluid-summary td.neg {
+  color: #b45309;
+  font-weight: 800;
+}
+.fs-fluid-summary td.even {
+  color: #64748b;
+  font-weight: 700;
+}
+
 .fs-monitor-table,
 .fs-lab-table {
   table-layout: fixed;
@@ -5759,6 +5817,13 @@ svg {
   }
   body.fs-print-mode .fs-print-page .fs-med-name {
     width: 180px !important;
+  }
+  body.fs-print-mode .fs-print-page .fs-fluid-table .fs-sheet-param {
+    width: 150px !important;
+    min-width: 0 !important;
+  }
+  body.fs-print-mode .fs-print-page .fs-fluid-summary {
+    min-width: 0 !important;
   }
   body.fs-print-mode .fs-print-page tr,
   body.fs-print-mode .fs-print-head,

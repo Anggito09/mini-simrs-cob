@@ -16,17 +16,57 @@
   const GCS_V = [["", "— Pilih —"], ["5", "5 — Orientasi baik"], ["4", "4 — Bingung"], ["3", "3 — Kata tidak sesuai"], ["2", "2 — Suara tidak jelas"], ["1", "1 — Tidak bersuara"]];
   const VENT_OPTIONS = ["", "Ventilator", "CPAP", "HFNC", "Nasal kanul", "Masker O2", "Room air"];
 
+  function pairValue(first, second, separator) {
+    const a = valueOf(first);
+    const b = valueOf(second);
+    if (!a && !b) return "";
+    if (!a) return b;
+    if (!b) return a;
+    return a + (separator || " / ") + b;
+  }
+
+  function compactPair(first, second) {
+    const a = valueOf(first);
+    const b = valueOf(second);
+    if (!a && !b) return "";
+    if (a && b && a !== b) return a + "/" + b;
+    return a || b;
+  }
+
+  function monitorNumber(value) {
+    return numOrNull(value) !== null ? Number(String(value).replace(",", ".")) : null;
+  }
+
   const MONITOR_ROWS = [
-    { key: "ekg", label: "EKG MONITORING / GAMBARAN EKG", unit: "" },
-    { key: "cvp", label: "CVP MANOMETER / INVASIVE", unit: "cmH2O" },
-    { key: "map", label: "MAP / ARTERI LINE", unit: "mmHg" },
-    { key: "iabp", label: "IABP", unit: "" },
-    { key: "capillary", label: "CAPILARY REFILL", unit: "detik" },
-    { key: "spo2", label: "SATURASI O2", unit: "%" },
-    { key: "abdominalCircumference", label: "LINGKAR PERUT", unit: "cm" },
-    { key: "painScale", label: "SKALA NYERI", unit: "" },
-    { key: "sedationScale", label: "SKALA SEDASI (Ramsay Sedation Scale)", unit: "" },
-    { key: "incubatorTemp", label: "SUHU INCUBATOR", unit: "°C" }
+    { key: "ekg", label: "EKG MONITORING / GAMBARAN EKG", unit: "", get: function (e) { return e.vitals && e.vitals.ekg; } },
+    { key: "cvp", label: "CVP MANOMETER / INVASIVE", unit: "cmH2O", get: function (e) { return e.vitals && e.vitals.cvp; } },
+    { key: "map", label: "MAP / ARTERI LINE", unit: "mmHg", get: function (e) { return e.vitals && e.vitals.map; } },
+    { key: "iabp", label: "IABP", unit: "", get: function (e) { return e.vitals && e.vitals.iabp; } },
+    { key: "capillary", label: "CAPILARY REFILL", unit: "detik", get: function (e) { return e.vitals && e.vitals.capillary; } },
+    { key: "spo2", label: "SATURASI O2", unit: "%", get: function (e) { return e.vitals && e.vitals.spo2; } },
+    { key: "abdominalCircumference", label: "LINGKAR PERUT", unit: "cm", get: function (e) { return e.vitals && e.vitals.abdominalCircumference; } },
+    { key: "painScale", label: "SKALA NYERI", unit: "", get: function (e) { return e.vitals && e.vitals.painScale; } },
+    { key: "sedationScale", label: "SKALA SEDASI (Ramsay Sedation Scale)", unit: "", get: function (e) { return e.vitals && e.vitals.sedationScale; } },
+    { key: "incubatorTemp", label: "SUHU INCUBATOR", unit: "°C", get: function (e) { return e.vitals && e.vitals.incubatorTemp; } },
+    { key: "gcsE", label: "TINGKAT KESADARAN (GCS) — E (1–4)", unit: "", groupStart: true, get: function (e) { return e.vitals && e.vitals.gcsE; } },
+    { key: "gcsM", label: "TINGKAT KESADARAN (GCS) — M (1–6)", unit: "", get: function (e) { return e.vitals && e.vitals.gcsM; } },
+    { key: "gcsV", label: "TINGKAT KESADARAN (GCS) — V (1–5)", unit: "", get: function (e) { return e.vitals && e.vitals.gcsV; } },
+    { key: "consciousness", label: "KESADARAN", unit: "", groupStart: true, get: function (e) { return e.vitals && e.vitals.consciousness; } },
+    { key: "reflexRight", label: "REFLEX DAN UKURAN PUPIL — R", unit: "", groupStart: true, get: function (e) { return e.vitals && e.vitals.reflexRight; } },
+    { key: "reflexLeft", label: "REFLEX DAN UKURAN PUPIL — L", unit: "", get: function (e) { return e.vitals && e.vitals.reflexLeft; } },
+    { key: "motorRight", label: "MOTORIK EKSTREMITAS (DENGAN ANGKA) — R", unit: "", groupStart: true, get: function (e) { return e.motor ? compactPair(e.motor.upperRight, e.motor.lowerRight) : ""; } },
+    { key: "motorLeft", label: "MOTORIK EKSTREMITAS (DENGAN ANGKA) — L", unit: "", get: function (e) { return e.motor ? compactPair(e.motor.upperLeft, e.motor.lowerLeft) : ""; } },
+    { key: "ventType", label: "TIPE VENTILASI", unit: "", groupStart: true, get: function (e) { return e.ventilation && e.ventilation.type; } },
+    { key: "peep", label: "PEEP", unit: "", get: function (e) { return e.ventilation && e.ventilation.peep; } },
+    { key: "ventRate", label: "RESP RATE", unit: "x/menit", get: function (e) { return e.ventilation && e.ventilation.rate; } },
+    { key: "tidalVolume", label: "TIDAL VOLUME / MINUTE VOLUME", unit: "", get: function (e) { return e.ventilation ? pairValue(e.ventilation.tidalVolume, e.ventilation.minuteVolume) : ""; } },
+    { key: "expiratoryTidalVolume", label: "EXPIRASI TIDAL VOLUME", unit: "", get: function (e) { return e.ventilation && e.ventilation.expiratoryTidalVolume; } },
+    { key: "inspiratoryTime", label: "INSPIRASI TIME / PP", unit: "", get: function (e) { return e.ventilation ? pairValue(e.ventilation.inspiratoryTime, e.ventilation.pp, " / ") : ""; } },
+    { key: "pressureFlow", label: "PRESSURE / FLOW / P.INSPIRASI", unit: "", get: function (e) { return e.ventilation && e.ventilation.pressureFlow; } },
+    { key: "fio2", label: "FiO2 / LPM", unit: "", get: function (e) { return e.ventilation && e.ventilation.fio2; } },
+    { key: "ett", label: "UKURAN ETT / BATAS", unit: "", get: function (e) { return e.ventilation ? pairValue(e.ventilation.ettSize, e.ventilation.ettLimit) : ""; } },
+    { key: "intubationAt", label: "INTUBASI", unit: "", groupStart: true, get: function (e) { return e.ventilation && e.ventilation.intubationAt ? U.formatDate(String(e.ventilation.intubationAt).slice(0, 10)) : ""; } },
+    { key: "extubationAt", label: "EXTUBASI", unit: "", get: function (e) { return e.ventilation && e.ventilation.extubationAt ? U.formatDate(String(e.ventilation.extubationAt).slice(0, 10)) : ""; } }
   ];
 
   const HOUR_ORDER = ["00", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23"];
@@ -41,10 +81,64 @@
   ];
 
   const LAB_PARAMS = [
+    { key: "ph", label: "pH", unit: "", groupStart: true },
+    { key: "po2", label: "PO2", unit: "mmHg" },
+    { key: "pco2", label: "PCO2", unit: "mmHg" },
+    { key: "hco3", label: "HCO3", unit: "mmol/L" },
+    { key: "be", label: "BE", unit: "mmol/L" },
+    { key: "satO2", label: "SAT O2", unit: "%" },
+    { key: "natrium", label: "Na", unit: "mmol/L", groupStart: true },
+    { key: "kalium", label: "K", unit: "mmol/L" },
+    { key: "klorida", label: "Cl", unit: "mmol/L" },
+    { key: "kalsium", label: "Ca", unit: "mmol/L" },
+    { key: "magnesium", label: "Mg", unit: "mmol/L" },
+    { key: "hemoglobin", label: "Hemoglobin", unit: "g/dL", groupStart: true },
+    { key: "hematokrit", label: "Hematokrit", unit: "%" },
+    { key: "eritrosit", label: "Eritrosit", unit: "10⁶/µL" },
     { key: "trombosit", label: "Trombosit", unit: "10³/µL" },
     { key: "leukosit", label: "Leukosit", unit: "10³/µL" },
-    { key: "hematokrit", label: "Hematokrit", unit: "%" },
-    { key: "hemoglobin", label: "Hemoglobin", unit: "g/dL" }
+    { key: "led", label: "LED", unit: "mm/jam" },
+    { key: "mcv", label: "MCV", unit: "fL" },
+    { key: "mch", label: "MCH", unit: "pg" },
+    { key: "mchc", label: "MCHC", unit: "g/dL" },
+    { key: "rdw", label: "RDW-CV", unit: "%" },
+    { key: "hematologiLengkap", label: "Hematologi Lengkap", unit: "" },
+    { key: "limfosit", label: "Limfosit", unit: "%", groupStart: true },
+    { key: "monosit", label: "Monosit", unit: "%" },
+    { key: "neutrofilSegmen", label: "Neutrofil Segmen", unit: "%" },
+    { key: "neutrofilBatang", label: "Neutrofil Batang", unit: "%" },
+    { key: "eosinofil", label: "Eosinofil", unit: "%" },
+    { key: "basofil", label: "Basofil", unit: "%" },
+    { key: "hitungJenis", label: "Hitung Jenis", unit: "" },
+    { key: "masaPembekuan", label: "Masa Pembekuan (CT)", unit: "menit", groupStart: true },
+    { key: "masaPerdarahan", label: "Masa Perdarahan (BT)", unit: "menit" },
+    { key: "aptt", label: "BL / CLT / APTT", unit: "detik" },
+    { key: "antiHiv1", label: "Anti HIV Prognas 1", unit: "" },
+    { key: "antiHiv2", label: "Anti HIV Prognas", unit: "" },
+    { key: "ureum", label: "Ureum", unit: "mg/dL", groupStart: true },
+    { key: "kreatinin", label: "Kreatinin", unit: "mg/dL" },
+    { key: "glukosa", label: "Glukosa", unit: "mg/dL" },
+    { key: "proteinTotal", label: "Protein Total", unit: "g/dL" },
+    { key: "albumin", label: "Albumin", unit: "g/dL" },
+    { key: "globulin", label: "Globulin", unit: "g/dL" },
+    { key: "sgot", label: "SGOT", unit: "U/L" },
+    { key: "sgpt", label: "SGPT", unit: "U/L" },
+    { key: "ck", label: "CK", unit: "U/L" },
+    { key: "ckmb", label: "CK-MB", unit: "U/L" },
+    { key: "ft4", label: "FT4", unit: "ng/dL" },
+    { key: "tshs", label: "TsHs", unit: "µIU/mL" },
+    { key: "crp", label: "CRP", unit: "mg/L" },
+    { key: "itRatio", label: "IT Ratio", unit: "" },
+    { key: "pct", label: "PCT", unit: "ng/mL" },
+    { key: "laktat", label: "Laktat", unit: "mmol/L" },
+    { key: "kolesterolTotal", label: "Kolesterol Total", unit: "mg/dL" },
+    { key: "hdl", label: "HDL", unit: "mg/dL" },
+    { key: "ldl", label: "LDL", unit: "mg/dL" },
+    { key: "trigliserida", label: "Trigliserida", unit: "mg/dL" },
+    { key: "tshNeonatus", label: "TSH Neonatus", unit: "µIU/mL" },
+    { key: "apTest", label: "AP Test", unit: "" },
+    { key: "kultur", label: "Kultur", unit: "" },
+    { key: "radiologi", label: "Radiologi / OAE / ECHO", unit: "", groupStart: true }
   ];
 
   function hourRank(entry) {
@@ -281,18 +375,17 @@
     const head = '<tr><th class="fs-vertical-label" aria-hidden="true"></th>' +
       '<th class="fs-sheet-param">Parameter</th>' + hourHeader(map) + "</tr>";
     const body = MONITOR_ROWS.map(function (row, rowIndex) {
-      return "<tr>" +
+      return '<tr' + (row.groupStart ? ' class="fs-group-start"' : "") + ">" +
         (rowIndex === 0 ? '<td class="fs-vertical-label" rowspan="' + MONITOR_ROWS.length + '"><span>MONITORING</span></td>' : "") +
         '<td class="fs-sheet-param">' + U.escapeHtml(row.label) + "</td>" +
         HOUR_ORDER.map(function (hour) {
           const entry = map[hour];
-          const value = entry && entry.vitals ? entry.vitals[row.key] : "";
+          const value = entry && row.get ? row.get(entry) : "";
           const photo = row.key === "ekg" && entry && entry.vitals && entry.vitals.ekgPhoto ? entry.vitals.ekgPhoto : "";
           const has = (value !== undefined && value !== null && value !== "") || Boolean(photo);
           if (!has) return '<td class="fs-sheet-cell"></td>';
-          const numeric = value !== undefined && value !== null && value !== "" &&
-            (typeof value === "number" || !isNaN(Number(String(value).replace(",", "."))));
-          const text = numeric ? U.number(Number(String(value).replace(",", "."))) : (value ? U.escapeHtml(value) : "");
+          const numeric = monitorNumber(value);
+          const text = numeric !== null ? U.number(numeric) : U.escapeHtml(String(value));
           return '<td class="fs-sheet-cell has-data">' + text +
             (row.unit && value ? '<span class="fs-lab-unit">' + U.escapeHtml(row.unit) + "</span>" : "") +
             (photo ? '<a class="fs-mon-photo-link" href="' + attr(photo) + '" target="_blank" rel="noopener" title="Lihat foto EKG"><img class="fs-mon-photo" src="' + attr(photo) + '" alt="Foto EKG" loading="lazy"></a>' : "") +
@@ -300,6 +393,131 @@
         }).join("") + "</tr>";
     }).join("");
     return '<div class="fs-sheet-block"><table class="fs-sheet-table fs-monitor-table"><thead>' + head + "</thead><tbody>" + body + "</tbody></table></div>";
+  }
+
+  function fluidSheet(entries) {
+    const list = orderedEntries(entries);
+    const map = hourlyMap(list);
+    const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+    const names = [];
+    list.forEach(function (entry) {
+      (entry.intake || []).forEach(function (row) {
+        const name = String(row && row.name || "").trim();
+        if (name && names.indexOf(name) === -1) names.push(name);
+      });
+    });
+    const rowsCount = Math.max(10, names.length);
+    const intake = {};
+    const ngt = {};
+    const output = {};
+    const totalIn = {};
+    const totalOut = {};
+    HOUR_ORDER.forEach(function (hour) {
+      intake[hour] = {};
+      ngt[hour] = 0;
+      output[hour] = { urine: 0, ngtVomit: 0, bab: 0, drainWsd: 0, drain2: 0, iwl: 0 };
+      totalIn[hour] = 0;
+      totalOut[hour] = 0;
+    });
+    list.forEach(function (entry) {
+      const hour = String(entry.time || "").slice(0, 2);
+      if (!hour || !intake[hour]) return;
+      (entry.intake || []).forEach(function (row) {
+        const name = String(row && row.name || "").trim();
+        const volume = Number(row && row.volume || 0);
+        if (!name || !volume) return;
+        intake[hour][name] = (intake[hour][name] || 0) + volume;
+      });
+      ngt[hour] += Number(entry.ngt && entry.ngt.volume || 0);
+      const o = entry.output || {};
+      ["urine", "ngtVomit", "bab", "drainWsd", "drain2", "iwl"].forEach(function (key) {
+        output[hour][key] += Number(o[key] || 0);
+      });
+    });
+    HOUR_ORDER.forEach(function (hour) {
+      totalIn[hour] = Object.keys(intake[hour]).reduce(function (sum, name) { return sum + intake[hour][name]; }, 0) + ngt[hour];
+      totalOut[hour] = ["urine", "ngtVomit", "bab", "drainWsd", "drain2", "iwl"].reduce(function (sum, key) { return sum + output[hour][key]; }, 0);
+    });
+    const cumIn = {};
+    const cumOut = {};
+    let runIn = 0;
+    let runOut = 0;
+    HOUR_ORDER.forEach(function (hour) {
+      runIn += totalIn[hour];
+      runOut += totalOut[hour];
+      cumIn[hour] = runIn;
+      cumOut[hour] = runOut;
+    });
+
+    function cell(value, unit) {
+      if (value === undefined || value === null || value === "" || value === 0) return '<td class="fs-sheet-cell"></td>';
+      const numeric = monitorNumber(value);
+      const text = numeric !== null ? U.number(numeric) : U.escapeHtml(String(value));
+      return '<td class="fs-sheet-cell has-data">' + text +
+        (unit ? '<span class="fs-lab-unit">' + U.escapeHtml(unit) + "</span>" : "") + "</td>";
+    }
+
+    const head = '<tr><th class="fs-vertical-label" aria-hidden="true"></th><th class="fs-sheet-param">Parameter</th>' + hourHeader(map) + "</tr>";
+    const totalRows = rowsCount + 9;
+    let body = "";
+    for (let index = 0; index < rowsCount; index++) {
+      const name = names[index] || "";
+      const label = "Cairan " + (ROMAN[index] || String(index + 1)) + (name ? " — " + name : "");
+      body += "<tr" + (index === 0 ? ' class="fs-group-start"' : "") + ">" +
+        (index === 0 ? '<td class="fs-vertical-label" rowspan="' + totalRows + '"><span>CAIRAN</span></td>' : "") +
+        '<td class="fs-sheet-param" title="' + U.escapeAttr(name || label) + '">' + U.escapeHtml(label) + "</td>" +
+        HOUR_ORDER.map(function (hour) { return cell(name ? (intake[hour][name] || 0) : 0); }).join("") + "</tr>";
+    }
+    body += '<tr class="fs-group-start"><td class="fs-sheet-param">NGT / ORAL / YEYUNOSTOMY</td>' +
+      HOUR_ORDER.map(function (hour) { return cell(ngt[hour]); }).join("") + "</tr>";
+    body += '<tr><td class="fs-sheet-param">JUMLAH 1 JAM / KOMULATIF</td>' +
+      HOUR_ORDER.map(function (hour) {
+        return cell(totalIn[hour] || map[hour] ? U.number(totalIn[hour]) + " / " + U.number(cumIn[hour]) : "");
+      }).join("") + "</tr>";
+    const outputRows = [
+      ["urine", "OUTPUT : URINE"],
+      ["ngtVomit", "NGT / MUNTAH"],
+      ["bab", "BAB"],
+      ["drainWsd", "DRAIN / WSD"],
+      ["drain2", "DRAIN 2"],
+      ["iwl", "IWL"]
+    ];
+    outputRows.forEach(function (item, index) {
+      body += "<tr" + (index === 0 ? ' class="fs-group-start"' : "") + '><td class="fs-sheet-param">' + U.escapeHtml(item[1]) + "</td>" +
+        HOUR_ORDER.map(function (hour) { return cell(output[hour][item[0]]); }).join("") + "</tr>";
+    });
+    body += '<tr><td class="fs-sheet-param">JUMLAH 1 JAM / KOMULATIF</td>' +
+      HOUR_ORDER.map(function (hour) {
+        return cell(totalOut[hour] || map[hour] ? U.number(totalOut[hour]) + " / " + U.number(cumOut[hour]) : "");
+      }).join("") + "</tr>";
+
+    const blocks = [["00", "03"], ["04", "07"], ["08", "11"], ["12", "15"], ["16", "19"], ["20", "23"]];
+    const summaryRows = blocks.map(function (block) {
+      const start = HOUR_ORDER.indexOf(block[0]);
+      const end = HOUR_ORDER.indexOf(block[1]);
+      let inSum = 0;
+      let outSum = 0;
+      let urine = 0;
+      let bab = 0;
+      for (let index = start; index <= end; index++) {
+        const hour = HOUR_ORDER[index];
+        inSum += totalIn[hour];
+        outSum += totalOut[hour];
+        urine += output[hour].urine;
+        bab += output[hour].bab;
+      }
+      const balance = inSum - outSum;
+      return '<tr><td class="fs-sheet-param">' + block[0] + "–" + block[1] + "</td><td>" + U.number(inSum) +
+        "</td><td>" + U.number(outSum) + '</td><td class="' + (balance > 0 ? "pos" : (balance < 0 ? "neg" : "even")) + '">' +
+        (balance > 0 ? "+" : "") + U.number(balance) + "</td><td>" + U.number(urine) + "</td><td>" + U.number(bab) + "</td></tr>";
+    }).join("");
+    const summary = '<div class="fs-fluid-summary-wrap"><div class="fs-fluid-summary-title">Rekap 4 Jam</div>' +
+      '<table class="fs-sheet-table fs-fluid-summary"><thead><tr><th>Periode</th><th>Intake (ml)</th><th>Output (ml)</th><th>Balance (ml)</th><th>Diuresis (ml)</th><th>BAB (ml)</th></tr></thead><tbody>' +
+      summaryRows + "</tbody></table></div>";
+
+    return '<div class="fs-sheet-block fs-fluid-block"><div class="fs-balance-title">Cairan Masuk &amp; Keluar</div>' +
+      '<table class="fs-sheet-table fs-fluid-table"><thead>' + head + "</thead><tbody>" + body + "</tbody></table>" +
+      summary + "</div>";
   }
 
   function patientStrip(episode, date) {
@@ -363,15 +581,17 @@
     const head = '<tr><th class="fs-vertical-label" aria-hidden="true"></th>' +
       '<th class="fs-sheet-param">Pemeriksaan</th>' + hourHeader(hasHour) + "</tr>";
     const body = LAB_PARAMS.map(function (param, paramIndex) {
-      return "<tr>" +
+      return '<tr' + (param.groupStart ? ' class="fs-group-start"' : "") + ">" +
         (paramIndex === 0 ? '<td class="fs-vertical-label" rowspan="' + LAB_PARAMS.length + '"><span>LABORATORIUM</span></td>' : "") +
         '<td class="fs-sheet-param">' + U.escapeHtml(param.label) + "</td>" +
         HOUR_ORDER.map(function (hour) {
           const labs = labsByHour[hour] || {};
           const value = labs[param.key];
           const has = value !== undefined && value !== null && value !== "";
+          const numeric = has ? monitorNumber(value) : null;
+          const text = has ? (numeric !== null ? U.number(numeric) : U.escapeHtml(String(value))) : "";
           return '<td class="fs-sheet-cell' + (has ? " has-data" : "") + '">' +
-            (has ? U.number(value) + '<span class="fs-lab-unit">' + U.escapeHtml(param.unit) + "</span>" : "") + "</td>";
+            (has ? text + (param.unit ? '<span class="fs-lab-unit">' + U.escapeHtml(param.unit) + "</span>" : "") : "") + "</td>";
         }).join("") + "</tr>";
     }).join("");
     return '<div class="fs-sheet-block"><table class="fs-sheet-table fs-lab-table"><thead>' + head + "</thead><tbody>" + body + "</tbody></table></div>";
@@ -451,7 +671,7 @@
       const tip = entry.time + " · " + (summary || "Catatan pengobatan");
       rows += '<tr><td class="fs-med-no">' + (index + 1) + "</td>" +
         '<td class="fs-med-name">' + U.escapeHtml(summary || "-") + "</td>" +
-        '<td class="fs-med-day">' + U.escapeHtml(U.formatDate(entry.date || date)) +
+        '<td class="fs-med-day">Hari ke-' + dayNumber(episode, entry.date || date) +
         (entry.time ? '<span class="fs-med-time">' + U.escapeHtml(entry.time) + "</span>" : "") + "</td>" +
         HOUR_ORDER.map(function (item) {
           if (item === hour) {
@@ -468,7 +688,7 @@
     return '<div class="fs-sheet-block fs-med-block">' +
       '<div class="fs-med-title"><span>Catatan Pengobatan</span><span class="fs-title-badge">' + list.length + ' entri</span></div>' +
       '<table class="fs-sheet-table fs-med-table"><thead><tr>' +
-      '<th class="fs-med-no">NO</th><th class="fs-med-name">NAMA OBAT / KEKUATAN / RUTE</th><th class="fs-med-day">TANGGAL / JAM</th>' +
+      '<th class="fs-med-no">NO</th><th class="fs-med-name">NAMA OBAT / KEKUATAN / RUTE</th><th class="fs-med-day">HARI / JAM</th>' +
       hourHeader(hourlyMap(list)) + (printMode ? "" : '<th class="fs-med-actions"></th>') + "</tr></thead><tbody>" + rows + "</tbody></table></div>";
   }
 
@@ -513,6 +733,7 @@
       '<div class="fs-print-body">' +
       graphPaper(entries) +
       monitorSheet(entries) +
+      fluidSheet(entries) +
       labSheet(entries, episode, date) +
       balanceSheet(entries) +
       medicationSheet(entries, episode, date, true) +
@@ -583,6 +804,7 @@
     const sheet = '<div class="card fs-sheet-card">' +
       '<div class="fs-sheet-top">' + graphPaper(entries) + "</div>" +
       monitorSheet(entries) +
+      fluidSheet(entries) +
       labSheet(entries, episode, date) +
       balanceSheet(entries) +
       medicationSheet(entries, episode, date) +

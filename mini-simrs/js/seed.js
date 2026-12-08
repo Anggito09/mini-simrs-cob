@@ -172,9 +172,9 @@
   ];
 
   const COB_TYPES = [
-    { value: "A", label: "COB A — Cost Sharing", help: "Biaya dibagi berdasarkan proporsi/persetujuan penjamin." },
-    { value: "B", label: "COB B — BPJS First Payor", help: "BPJS diproses lebih dahulu, lalu sisa dapat diajukan ke penjamin lain." },
-    { value: "C", label: "COB C — BPJS Second Payor", help: "Penjamin lain lebih dahulu, BPJS menerima sisa item yang eligible." }
+    { value: "A", label: "COB A â€” Cost Sharing", help: "Biaya dibagi berdasarkan proporsi/persetujuan penjamin." },
+    { value: "B", label: "COB B â€” BPJS First Payor", help: "BPJS diproses lebih dahulu, lalu sisa dapat diajukan ke penjamin lain." },
+    { value: "C", label: "COB C â€” BPJS Second Payor", help: "Penjamin lain lebih dahulu, BPJS menerima sisa item yang eligible." }
   ];
 
   const COORDINATION_SCHEMES = [
@@ -183,7 +183,7 @@
       label: "JKN Reguler",
       short: "JKN",
       kapj: false,
-      regulation: "Aturan Program JKN — BPJS Kesehatan",
+      regulation: "Aturan Program JKN â€” BPJS Kesehatan",
       summary: "BPJS Kesehatan menjadi penjamin utama sesuai hak kelas perawatan dan tarif program JKN.",
       priority: [
         { payerKind: "bpjs", role: "primary", label: "BPJS Kesehatan" }
@@ -191,7 +191,7 @@
     },
     {
       value: "kapj",
-      label: "KAPJ — JKN + Asuransi Tambahan",
+      label: "KAPJ â€” JKN + Asuransi Tambahan",
       short: "KAPJ",
       kapj: true,
       regulation: "KMK HK.01.07/MENKES/1117/2025",
@@ -214,8 +214,8 @@
     },
     {
       value: "jasa_raharja",
-      label: "Jasa Raharja → BPJS",
-      short: "JR → BPJS",
+      label: "Jasa Raharja â†’ BPJS",
+      short: "JR â†’ BPJS",
       kapj: false,
       regulation: "PMK 141/PMK.02/2018",
       summary: "Jasa Raharja menjadi penjamin pertama untuk kecelakaan lalu lintas. Sisa biaya yang tidak dijamin dan memenuhi ketentuan dapat diajukan ke BPJS Kesehatan.",
@@ -226,10 +226,10 @@
     },
     {
       value: "jkk",
-      label: "Kecelakaan Kerja — JKK",
+      label: "Kecelakaan Kerja â€” JKK",
       short: "JKK",
       kapj: false,
-      regulation: "Program JKK — BPJS Ketenagakerjaan",
+      regulation: "Program JKK â€” BPJS Ketenagakerjaan",
       summary: "Kasus kecelakaan kerja yang memenuhi ketentuan program JKK menjadi tanggungan BPJS Ketenagakerjaan sesuai skema JKK.",
       priority: [
         { payerKind: "jkk", role: "primary", label: "BPJS Ketenagakerjaan (JKK)" }
@@ -418,6 +418,88 @@
     });
   }
 
+  const LAB_PROFILES = [
+    {
+      ph: 7.38, po2: 110, pco2: 38, hco3: 24, be: 0, satO2: 97,
+      natrium: 138, kalium: 4.1, klorida: 102, kalsium: 1.12, magnesium: 2.0,
+      eritrosit: 4.2, led: 28, mcv: 88, mch: 29, mchc: 33, rdw: 13.5, hematologiLengkap: "Normal",
+      limfosit: 22, monosit: 8, neutrofilSegmen: 76, neutrofilBatang: 0, eosinofil: 2, basofil: 0, hitungJenis: "Normal",
+      masaPembekuan: 9, masaPerdarahan: 3, aptt: 32, antiHiv1: "Non reaktif", antiHiv2: "Non reaktif",
+      ureum: 42, kreatinin: 1.2, glukosa: 168, proteinTotal: 6.2, albumin: 3.1, globulin: 3.1,
+      sgot: 48, sgpt: 52, ck: 210, ckmb: 18, ft4: 1.2, tshs: 2.1, crp: 12, itRatio: 0.12, pct: 0.8, laktat: 1.8,
+      kolesterolTotal: 180, hdl: 42, ldl: 110, trigliserida: 140, tshNeonatus: 1.8,
+      apTest: "Negatif", kultur: "Tidak ada pertumbuhan", radiologi: "Cor normal, pulmo bersih"
+    },
+    {
+      ph: 7.40, po2: 105, pco2: 40, hco3: 24, be: 0, satO2: 98,
+      natrium: 139, kalium: 4.0, klorida: 101, kalsium: 1.15, magnesium: 2.1,
+      eritrosit: 4.4, led: 24, mcv: 89, mch: 30, mchc: 34, rdw: 13.2, hematologiLengkap: "Normal",
+      limfosit: 24, monosit: 7, neutrofilSegmen: 74, neutrofilBatang: 1, eosinofil: 1, basofil: 0, hitungJenis: "Normal",
+      masaPembekuan: 9, masaPerdarahan: 3, aptt: 31, antiHiv1: "Non reaktif", antiHiv2: "Non reaktif",
+      ureum: 38, kreatinin: 1.1, glukosa: 152, proteinTotal: 6.4, albumin: 3.2, globulin: 3.2,
+      sgot: 42, sgpt: 46, ck: 180, ckmb: 16, ft4: 1.3, tshs: 2.0, crp: 8, itRatio: 0.1, pct: 0.6, laktat: 1.5,
+      kolesterolTotal: 176, hdl: 44, ldl: 106, trigliserida: 130, tshNeonatus: 1.9,
+      apTest: "Negatif", kultur: "Tidak ada pertumbuhan", radiologi: "Cor normal, pulmo bersih"
+    },
+    {
+      ph: 7.41, po2: 95, pco2: 38, hco3: 23, be: 0, satO2: 98,
+      natrium: 140, kalium: 4.2, klorida: 103, kalsium: 1.18, magnesium: 2.0,
+      eritrosit: 4.6, led: 20, mcv: 90, mch: 31, mchc: 35, rdw: 13.0, hematologiLengkap: "Normal",
+      limfosit: 26, monosit: 6, neutrofilSegmen: 72, neutrofilBatang: 0, eosinofil: 2, basofil: 0, hitungJenis: "Normal",
+      masaPembekuan: 9, masaPerdarahan: 2, aptt: 30, antiHiv1: "Non reaktif", antiHiv2: "Non reaktif",
+      ureum: 32, kreatinin: 0.9, glukosa: 142, proteinTotal: 6.5, albumin: 3.4, globulin: 3.1,
+      sgot: 38, sgpt: 40, ck: 160, ckmb: 14, ft4: 1.2, tshs: 1.9, crp: 5, itRatio: 0.08, pct: 0.4, laktat: 1.2,
+      kolesterolTotal: 170, hdl: 45, ldl: 100, trigliserida: 125, tshNeonatus: 2.0,
+      apTest: "Negatif", kultur: "Tidak ada pertumbuhan", radiologi: "Cor normal, pulmo bersih"
+    },
+    {
+      ph: 7.08, po2: 68, pco2: 62, hco3: 18, be: -8, satO2: 88,
+      natrium: 132, kalium: 5.8, klorida: 98, kalsium: 0.92, magnesium: 2.4,
+      eritrosit: 3.1, led: 45, mcv: 92, mch: 31, mchc: 32, rdw: 15.2, hematologiLengkap: "Anisositosis",
+      limfosit: 12, monosit: 4, neutrofilSegmen: 82, neutrofilBatang: 6, eosinofil: 0, basofil: 0, hitungJenis: "Left shift",
+      masaPembekuan: 7, masaPerdarahan: 4, aptt: 52, antiHiv1: "Non reaktif", antiHiv2: "Non reaktif",
+      ureum: 68, kreatinin: 2.4, glukosa: 88, proteinTotal: 5.1, albumin: 2.4, globulin: 2.7,
+      sgot: 96, sgpt: 88, ck: 420, ckmb: 38, ft4: 0.8, tshs: 3.2, crp: 48, itRatio: 0.32, pct: 4.2, laktat: 6.8,
+      kolesterolTotal: 120, hdl: 30, ldl: 70, trigliserida: 100, tshNeonatus: 2.2,
+      apTest: "Negatif", kultur: "E. coli", radiologi: "Infiltrat pulmo bilateral"
+    }
+  ];
+
+  const IMPROVING_LAB_PROFILES = [
+    Object.assign({}, LAB_PROFILES[0], {
+      ph: 7.34, po2: 92, pco2: 44, hco3: 22, be: -2, satO2: 94,
+      natrium: 135, kalium: 4.8, klorida: 100, kalsium: 1.02, magnesium: 2.2,
+      hemoglobin: 10.8, hematokrit: 32, eritrosit: 3.8, trombosit: 170, leukosit: 15.6, led: 35,
+      mcv: 89, mch: 30, mchc: 33, rdw: 14.2, limfosit: 18, monosit: 8,
+      neutrofilSegmen: 80, neutrofilBatang: 2, eosinofil: 1, basofil: 0, hitungJenis: "Left shift",
+      ureum: 48, kreatinin: 1.4, glukosa: 156, proteinTotal: 6.0, albumin: 2.9, globulin: 3.1,
+      sgot: 56, sgpt: 58, ck: 240, ckmb: 20, ft4: 1.1, tshs: 2.4,
+      crp: 22, itRatio: 0.18, pct: 1.2, laktat: 2.8, kolesterolTotal: 170, hdl: 40, ldl: 104, trigliserida: 130,
+      tshNeonatus: 1.9, apTest: "Negatif", kultur: "Tidak ada pertumbuhan", radiologi: "Infiltrat ringan"
+    }),
+    Object.assign({}, LAB_PROFILES[1], {
+      ph: 7.36, po2: 95, pco2: 42, hco3: 23, be: -1, satO2: 96,
+      hemoglobin: 11.6, hematokrit: 34.5, eritrosit: 4.0, trombosit: 205, leukosit: 12.4, led: 30,
+      limfosit: 20, monosit: 7, neutrofilSegmen: 78, neutrofilBatang: 1,
+      crp: 14, itRatio: 0.14, pct: 0.7, laktat: 1.9,
+      kultur: "Tidak ada pertumbuhan", radiologi: "Infiltrat ringan"
+    }),
+    Object.assign({}, LAB_PROFILES[2], {
+      ph: 7.40, po2: 100, pco2: 39, hco3: 24, be: 0, satO2: 98,
+      hemoglobin: 12.2, hematokrit: 37, eritrosit: 4.3, trombosit: 240, leukosit: 10.8, led: 24,
+      limfosit: 24, monosit: 6, neutrofilSegmen: 74, neutrofilBatang: 0,
+      crp: 8, itRatio: 0.1, pct: 0.4, laktat: 1.4,
+      kultur: "Tidak ada pertumbuhan", radiologi: "Cor normal, pulmo bersih"
+    }),
+    Object.assign({}, LAB_PROFILES[2], {
+      ph: 7.42, po2: 105, pco2: 38, hco3: 24, be: 0, satO2: 99,
+      hemoglobin: 13.0, hematokrit: 40, eritrosit: 4.5, trombosit: 280, leukosit: 8.2, led: 18,
+      limfosit: 26, monosit: 6, neutrofilSegmen: 72, neutrofilBatang: 0,
+      crp: 4, itRatio: 0.06, pct: 0.2, laktat: 1.1,
+      kultur: "Tidak ada pertumbuhan", radiologi: "Cor normal, pulmo bersih"
+    })
+  ];
+
   function buildDemoLabs(episode) {
     const date = (episode && episode.admission && episode.admission.date) || "2026-11-26";
     const items = (episode && episode.items) || [];
@@ -425,8 +507,8 @@
       return /^LAB-/.test(String(entry.code || "")) || /laboratorium/i.test(String(entry.name || ""));
     });
     const panels = [
-      { time: "10:00", results: { trombosit: 401, leukosit: 8.6, hematokrit: 41.2, hemoglobin: 13.8 } },
-      { time: "22:00", results: { trombosit: 388, leukosit: 9.1, hematokrit: 40.4, hemoglobin: 13.4 } }
+      { time: "10:00", results: Object.assign({}, LAB_PROFILES[0], { trombosit: 401, leukosit: 8.6, hematokrit: 41.2, hemoglobin: 13.8 }) },
+      { time: "22:00", results: Object.assign({}, LAB_PROFILES[0], { trombosit: 388, leukosit: 9.1, hematokrit: 40.4, hemoglobin: 13.4 }) }
     ];
     return panels.map(function (panel, index) {
       return {
@@ -452,12 +534,18 @@
     return y + "-" + m + "-" + d;
   }
 
+  function isDyingEpisode(episode) {
+    const id = String((episode && episode.id) || "");
+    const name = String((episode && episode.patient && episode.patient.name) || "");
+    return /0003$/.test(id) || /Rina Wijaya/i.test(name);
+  }
+
   function buildSampleFlowsheet(episode, date, dayIndex) {
     const day = date || (episode && episode.admission && episode.admission.date) || U.todayISO();
     const phase = Math.max(0, Math.min(3, Number(dayIndex) || 0));
     const suffix = String((episode && episode.id) || "").replace(/[^0-9]/g, "").slice(-6) || "000001";
     const times = ["06:00", "08:00", "10:00", "12:00", "14:00", "16:00", "18:00", "20:00", "22:00", "00:00", "02:00", "04:00"];
-    const profiles = [
+    const dyingProfiles = [
       {
         sbp: [112, 118, 124, 120, 116, 122, 128, 126, 120, 114, 110, 116],
         dbp: [66, 70, 74, 72, 68, 72, 76, 74, 70, 66, 64, 68],
@@ -571,19 +659,134 @@
         ]
       }
     ];
-    const p = profiles[phase];
+    const improvingProfiles = [
+      {
+        sbp: [98, 102, 106, 104, 110, 112, 116, 114, 118, 120, 118, 116],
+        dbp: [58, 60, 62, 60, 64, 66, 68, 66, 70, 72, 70, 68],
+        pulse: [118, 114, 110, 108, 104, 100, 96, 94, 90, 88, 86, 84],
+        temp: [38.6, 38.5, 38.4, 38.3, 38.2, 38.0, 37.9, 37.8, 37.6, 37.5, 37.4, 37.3],
+        rr: [26, 24, 24, 22, 22, 20, 20, 20, 18, 18, 18, 18],
+        spo2: [92, 93, 94, 94, 95, 96, 96, 97, 97, 98, 98, 98],
+        cvp: [6, 6, 7, 7, 8, 8, 8, 9, 9, 9, 10, 10],
+        pain: [4, 4, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1],
+        abd: [88, 88, 87, 87, 86, 86, 85, 85, 84, 84, 83, 83],
+        sed: ["2", "2", "2", "2", "2", "2", "1", "1", "1", "1", "1", "1"],
+        urine: [60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 150, 160],
+        drain: [20, 20, 15, 15, 10, 10, 5, 5, 0, 0, 0, 0],
+        notes: [
+          "Demam tinggi, menggigil; kultur darah diambil",
+          "Cairan resusitasi RL 500 ml",
+          "Norepinefrin 0,05 mcg/kgBB/menit",
+          "Paracetamol 500 mg oral / 8 jam",
+          "Hangatkan pasien, observasi perfusi",
+          "Meropenem 1 g IV / 8 jam",
+          "Urine output meningkat",
+          "Tanda vital membaik",
+          "Nafsu makan mulai pulih",
+          "Diet cair 1.200 kkal",
+          "Mobilisasi bertahap",
+          "Pasien tidur tenang"
+        ]
+      },
+      {
+        sbp: [110, 114, 118, 116, 120, 122, 124, 122, 126, 124, 122, 120],
+        dbp: [66, 68, 70, 68, 72, 74, 76, 74, 78, 76, 74, 72],
+        pulse: [100, 98, 96, 94, 92, 90, 88, 86, 84, 82, 80, 80],
+        temp: [37.8, 37.7, 37.6, 37.5, 37.4, 37.3, 37.2, 37.2, 37.1, 37.0, 37.0, 36.9],
+        rr: [22, 20, 20, 20, 18, 18, 18, 18, 18, 17, 17, 17],
+        spo2: [95, 96, 96, 97, 97, 98, 98, 98, 99, 99, 99, 99],
+        cvp: [8, 8, 9, 9, 9, 10, 10, 10, 9, 9, 9, 9],
+        pain: [3, 3, 3, 2, 2, 2, 2, 2, 1, 1, 1, 1],
+        abd: [87, 86, 86, 85, 85, 84, 84, 83, 83, 82, 82, 82],
+        sed: ["2", "2", "2", "2", "1", "1", "1", "1", "1", "1", "1", "1"],
+        urine: [90, 100, 110, 120, 130, 140, 150, 150, 160, 160, 160, 170],
+        drain: [10, 10, 5, 5, 0, 0, 0, 0, 0, 0, 0, 0],
+        notes: [
+          "Sesak berkurang, SpO2 96% nasal kanul 3 LPM",
+          "Cek AGD: pH 7,36 pCO2 42",
+          "Norepinefrin diturunkan",
+          "Meropenem hari ke-2",
+          "Urine output 0,8 ml/kgBB/jam",
+          "Diet TKTP 1.500 kkal",
+          "Mobilisasi duduk",
+          "Tidak ada demam 24 jam",
+          "Fisioterapi napas",
+          "Pasien lebih segar",
+          "Observasi tanda vital stabil",
+          "Rencana lepas O2"
+        ]
+      },
+      {
+        sbp: [120, 124, 126, 124, 128, 130, 128, 126, 128, 126, 124, 122],
+        dbp: [74, 76, 78, 76, 80, 82, 80, 78, 80, 78, 76, 74],
+        pulse: [88, 86, 84, 82, 80, 78, 78, 76, 74, 74, 72, 72],
+        temp: [37.2, 37.1, 37.0, 37.0, 36.9, 36.9, 36.8, 36.8, 36.7, 36.7, 36.6, 36.6],
+        rr: [18, 18, 18, 17, 17, 17, 17, 16, 16, 16, 16, 16],
+        spo2: [98, 98, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99],
+        cvp: [8, 8, 8, 8, 7, 7, 7, 7, 7, 7, 7, 7],
+        pain: [2, 2, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
+        abd: [84, 84, 83, 83, 82, 82, 81, 81, 80, 80, 80, 80],
+        sed: ["1", "1", "1", "1", "1", "1", "1", "1", "1", "1", "1", "1"],
+        urine: [140, 150, 160, 160, 170, 170, 160, 160, 150, 150, 140, 140],
+        drain: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        notes: [
+          "Nasal kanul 2 LPM, SpO2 99%",
+          "Diet TKTP 1.700 kkal habis 80%",
+          "Mobilisasi ke kursi",
+          "Lepas kateter urin",
+          "Cek darah rutin: leukosit turun",
+          "Nyeri terkontrol",
+          "Pasien berjalan dengan pendamping",
+          "Edukasi mobilisasi",
+          "Tidur nyenyak",
+          "Tanda vital stabil",
+          "Rencana pindah ruang",
+          "Persiapan pulang"
+        ]
+      },
+      {
+        sbp: [124, 128, 130, 128, 132, 134, 132, 130, 132, 130, 128, 126],
+        dbp: [76, 78, 80, 78, 82, 84, 82, 80, 82, 80, 78, 76],
+        pulse: [80, 78, 76, 76, 74, 74, 72, 72, 72, 70, 70, 70],
+        temp: [36.8, 36.7, 36.7, 36.6, 36.6, 36.5, 36.5, 36.5, 36.4, 36.4, 36.4, 36.4],
+        rr: [16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16],
+        spo2: [99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99],
+        cvp: [7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7],
+        pain: [1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        abd: [82, 82, 81, 81, 80, 80, 80, 80, 79, 79, 79, 79],
+        sed: ["1", "1", "1", "1", "1", "1", "1", "1", "1", "1", "1", "1"],
+        urine: [150, 160, 170, 170, 180, 180, 170, 170, 160, 160, 150, 150],
+        drain: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        notes: [
+          "SpO2 99% udara ruangan",
+          "Diet TKTP 1.900 kkal habis",
+          "Mobilisasi mandiri",
+          "Pasien ceria, tidak nyeri",
+          "Cek darah rutin pagi",
+          "Rencana pulang besok",
+          "Edukasi obat pulang",
+          "Keluarga diberi edukasi",
+          "Tanda vital stabil",
+          "Luka operasi kering",
+          "Pasien tidur tenang",
+          "Siap pindah rawat jalan"
+        ]
+      }
+    ];
+    const isDying = isDyingEpisode(episode);
+    const p = (isDying ? dyingProfiles : improvingProfiles)[phase];
 
     return times.map(function (time, index) {
-      const dying = phase === 3;
+      const dying = isDying && phase === 3;
       const ventilated = phase === 0 || (phase === 1 && index < 2) || (dying && index >= 1);
       const ventType = dying
         ? (index >= 1 ? "Ventilator" : "HFNC")
-        : (ventilated ? "Ventilator" : (phase === 2 && index >= 8 ? "Room air" : "Nasal kanul"));
+        : (ventilated ? "Ventilator" : (phase >= 2 && index >= 8 ? "Room air" : "Nasal kanul"));
       const fio2 = dying
         ? (index >= 1 ? "100%" : "15 LPM")
         : (ventilated
           ? (phase === 0 ? (index < 6 ? "40%" : "35%") : "35%")
-          : (phase === 1 ? (index < 8 ? "3 LPM" : "2 LPM") : (index >= 8 ? "-" : "2 LPM")));
+          : (phase === 1 ? (index < 8 ? "3 LPM" : "2 LPM") : (index >= 8 || phase >= 3 ? "-" : "2 LPM")));
       const gcsE = dying ? (index === 0 ? 3 : 1) : (phase === 0 ? 3 : (phase === 1 && index < 2 ? 3 : 4));
       const gcsM = dying ? (index === 0 ? 5 : (index >= 8 ? 2 : 4)) : (phase === 0 ? 5 : (phase === 1 && index < 2 ? 5 : 6));
       const gcsV = dying ? (index === 0 ? 3 : 1) : (phase === 0 ? 1 : (phase === 1 && index < 2 ? 1 : (index < 4 ? 4 : 5)));
@@ -621,7 +824,7 @@
           gcsM: gcsM,
           gcsV: gcsV,
           capillary: dying ? (index === 0 ? 4 : 5) : 2,
-          consciousness: dying ? (index === 0 ? "Somnolen" : "Koma") : (phase === 1 && index >= 2 ? "Compos mentis" : (phase === 2 ? "Compos mentis" : "Somnolen")),
+          consciousness: dying ? (index === 0 ? "Somnolen" : "Koma") : ((phase === 0 && index < 3) || (phase === 1 && index < 2) ? "Somnolen" : "Compos mentis"),
           ekg: dying ? (index >= 10 ? "Asistol" : (index >= 7 ? "Bradikardi" : "Sinus takikardi")) : (phase === 0 && index < 6 ? "Sinus takikardi" : "Sinus rhythm"),
           ekgPhoto: "",
           iabp: "",
@@ -632,7 +835,7 @@
         ventilation: {
           type: ventType,
           peep: ventilated ? (dying ? 8 : 5) : null,
-          rate: ventilated ? (dying ? 24 : p.rr[index]) : null,
+          rate: ventilated ? (dying ? 24 : p.rr[index]) : p.rr[index],
           tidalVolume: ventilated ? 450 : null,
           minuteVolume: ventilated ? Math.round((dying ? 24 : p.rr[index]) * 450 / 100) / 10 : null,
           expiratoryTidalVolume: ventilated ? 450 : null,
@@ -675,7 +878,36 @@
     const day = date || (episode && episode.admission && episode.admission.date) || U.todayISO();
     const phase = Math.max(0, Math.min(3, Number(dayIndex) || 0));
     const suffix = String((episode && episode.id) || "").replace(/[^0-9]/g, "").slice(-6) || "000001";
-    const panels = [
+    const isDying = isDyingEpisode(episode);
+    const sourceProfiles = isDying ? LAB_PROFILES : IMPROVING_LAB_PROFILES;
+    if (Number(dayIndex) >= 4 && isDying) {
+      const criticalTimes = ["00:00", "02:00", "04:00"];
+      const criticalValues = {
+        trombosit: [88, 64, 42],
+        leukosit: [22.8, 26.4, 30.2],
+        hematokrit: [28.5, 24.1, 18.2],
+        hemoglobin: [8.9, 7.6, 5.8],
+        laktat: [6.8, 8.2, 12.4]
+      };
+      return criticalTimes.map(function (time, index) {
+        return {
+          id: "LAB-SAMPLE-" + suffix + "-D" + (phase + 1) + "-A" + (index + 1),
+          itemId: null,
+          panel: "Pemeriksaan Laboratorium",
+          date: day,
+          time: time,
+          recordedAt: day + "T" + time + ":00",
+          results: Object.assign({}, sourceProfiles[phase], {
+            trombosit: criticalValues.trombosit[index],
+            leukosit: criticalValues.leukosit[index],
+            hematokrit: criticalValues.hematokrit[index],
+            hemoglobin: criticalValues.hemoglobin[index],
+            laktat: criticalValues.laktat[index]
+          })
+        };
+      });
+    }
+    const dyingPanels = [
       [
         { time: "06:00", results: { trombosit: 182, leukosit: 14.6, hematokrit: 34.2, hemoglobin: 11.4 } },
         { time: "18:00", results: { trombosit: 196, leukosit: 13.2, hematokrit: 35.1, hemoglobin: 11.8 } }
@@ -693,6 +925,25 @@
         { time: "18:00", results: { trombosit: 64, leukosit: 26.4, hematokrit: 24.1, hemoglobin: 7.6 } }
       ]
     ];
+    const improvingPanels = [
+      [
+        { time: "06:00", results: { trombosit: 170, leukosit: 15.6, hematokrit: 32.0, hemoglobin: 10.8 } },
+        { time: "18:00", results: { trombosit: 182, leukosit: 14.8, hematokrit: 33.0, hemoglobin: 11.2 } }
+      ],
+      [
+        { time: "06:00", results: { trombosit: 205, leukosit: 12.4, hematokrit: 34.5, hemoglobin: 11.6 } },
+        { time: "18:00", results: { trombosit: 220, leukosit: 11.6, hematokrit: 35.8, hemoglobin: 12.0 } }
+      ],
+      [
+        { time: "06:00", results: { trombosit: 240, leukosit: 10.8, hematokrit: 37.0, hemoglobin: 12.2 } },
+        { time: "18:00", results: { trombosit: 255, leukosit: 9.8, hematokrit: 38.0, hemoglobin: 12.6 } }
+      ],
+      [
+        { time: "06:00", results: { trombosit: 280, leukosit: 8.2, hematokrit: 40.0, hemoglobin: 13.0 } },
+        { time: "18:00", results: { trombosit: 290, leukosit: 7.8, hematokrit: 40.5, hemoglobin: 13.2 } }
+      ]
+    ];
+    const panels = isDying ? dyingPanels : improvingPanels;
     return panels[phase].map(function (panel, index) {
       return {
         id: "LAB-SAMPLE-" + suffix + "-D" + (phase + 1) + "-" + (index + 1),
@@ -701,7 +952,7 @@
         date: day,
         time: panel.time,
         recordedAt: day + "T" + panel.time + ":00",
-        results: panel.results
+        results: Object.assign({}, sourceProfiles[phase], panel.results)
       };
     });
   }
@@ -730,7 +981,7 @@
         room: "VIP-204",
         class: "VIP",
         doctor: "dr. Andi Pratama, Sp.PD",
-        diagnosis: "Fraktur femur tertutup — kecelakaan lalu lintas",
+        diagnosis: "Fraktur femur tertutup â€” kecelakaan lalu lintas",
         icd10: "S72.3",
         procedure: "ORIF femur",
         icd9: "79.35"
@@ -749,14 +1000,14 @@
           cardNo: "JR-2026-88231",
           policyNo: "POL-JR-77120",
           useCard: "Kartu Jaminan",
-          tariffGroup: "Tarif Jasa Raharja — VIP",
+          tariffGroup: "Tarif Jasa Raharja â€” VIP",
           payerCategory: "Badan Penyelenggara Jaminan Kecelakaan Lalu Lintas",
           cobType: "C",
           validFrom: "2026-01-01",
           validTo: "2027-12-31",
           status: "validated",
           effectiveAt: "2026-11-26T14:20:00+07:00",
-          notes: "Penjamin pertama — kecelakaan lalu lintas."
+          notes: "Penjamin pertama â€” kecelakaan lalu lintas."
         },
         {
           order: 2,
@@ -765,14 +1016,14 @@
           cardNo: "0001234567890",
           policyNo: "0001234567890",
           useCard: "Kartu BPJS",
-          tariffGroup: "Tarif INA-CBG — Kelas VIP",
+          tariffGroup: "Tarif INA-CBG â€” Kelas VIP",
           payerCategory: "Badan Penyelenggara Jaminan Sosial",
           cobType: "C",
           validFrom: "2026-01-01",
           validTo: "2027-12-31",
           status: "validated",
           effectiveAt: "2026-11-26T14:20:00+07:00",
-          notes: "COB C — BPJS Second Payor. Didaftarkan bersamaan saat admisi."
+          notes: "COB C â€” BPJS Second Payor. Didaftarkan bersamaan saat admisi."
         }
       ],
       items: episode1Items,
@@ -831,7 +1082,7 @@
       status: "active",
       cobStatus: "single",
       coordinationScheme: "jkn",
-      regulationRef: "Aturan Program JKN — BPJS Kesehatan",
+      regulationRef: "Aturan Program JKN â€” BPJS Kesehatan",
       tariffSource: "BPJS Kesehatan",
       jknTariff: 10000000,
       guarantors: [
@@ -842,7 +1093,7 @@
           cardNo: "0009876543210",
           policyNo: "0009876543210",
           useCard: "Kartu BPJS",
-          tariffGroup: "Tarif INA-CBG — Kelas 1",
+          tariffGroup: "Tarif INA-CBG â€” Kelas 1",
           payerCategory: "Badan Penyelenggara Jaminan Sosial",
           cobType: "",
           validFrom: "2026-01-01",
@@ -916,14 +1167,14 @@
           cardNo: "0005556667770",
           policyNo: "0005556667770",
           useCard: "Kartu BPJS",
-          tariffGroup: "Tarif JKN — Kelas VIP",
+          tariffGroup: "Tarif JKN â€” Kelas VIP",
           payerCategory: "Badan Penyelenggara Jaminan Sosial",
           cobType: "B",
           validFrom: "2026-01-01",
           validTo: "2027-12-31",
           status: "validated",
           effectiveAt: "2026-11-30T11:15:00+07:00",
-          notes: "KAPJ — BPJS Kesehatan sebagai penjamin pertama sebesar 75% tarif JKN."
+          notes: "KAPJ â€” BPJS Kesehatan sebagai penjamin pertama sebesar 75% tarif JKN."
         },
         {
           order: 2,
@@ -932,14 +1183,14 @@
           cardNo: "ASB-2026-00421",
           policyNo: "POL-ASB-99821",
           useCard: "Kartu Asuransi",
-          tariffGroup: "Tarif Asuransi Tambahan — VIP",
+          tariffGroup: "Tarif Asuransi Tambahan â€” VIP",
           payerCategory: "Asuransi Kesehatan Tambahan",
           cobType: "B",
           validFrom: "2026-01-01",
           validTo: "2027-12-31",
           status: "validated",
           effectiveAt: "2026-11-30T11:15:00+07:00",
-          notes: "KAPJ — asuransi tambahan menanggung selisih biaya sesuai polis dan batas 175% tarif JKN."
+          notes: "KAPJ â€” asuransi tambahan menanggung selisih biaya sesuai polis dan batas 175% tarif JKN."
         }
       ],
       items: buildItems(ITEM_40, "ITM-EP3"),
