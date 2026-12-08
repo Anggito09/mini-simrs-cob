@@ -670,8 +670,7 @@
       const tip = entry.time + " · " + (summary || "Catatan pengobatan");
       rows += '<tr><td class="fs-med-no">' + (index + 1) + "</td>" +
         '<td class="fs-med-name">' + U.escapeHtml(summary || "-") + "</td>" +
-        '<td class="fs-med-day">' + U.escapeHtml(U.formatDate(entry.date || date, { day: "2-digit", month: "short" })) +
-        (entry.time ? '<span class="fs-med-time">' + U.escapeHtml(entry.time) + "</span>" : "") + "</td>" +
+        '<td class="fs-med-day">' + U.escapeHtml(U.formatDate(entry.date || date, { day: "2-digit", month: "2-digit" })) + "</td>" +
         HOUR_ORDER.map(function (item) {
           if (item === hour) {
             return '<td class="fs-sheet-cell has-data"><span class="fs-mark" role="button" tabindex="0" data-action="flowsheet-med-dot" data-time="' +
@@ -687,7 +686,7 @@
     return '<div class="fs-sheet-block fs-med-block">' +
       '<div class="fs-med-title"><span>Catatan Pengobatan</span><span class="fs-title-badge">' + list.length + ' entri</span></div>' +
       '<table class="fs-sheet-table fs-med-table"><thead><tr>' +
-      '<th class="fs-med-no">NO</th><th class="fs-med-name">NAMA OBAT / KEKUATAN / RUTE</th><th class="fs-med-day">TGL / JAM</th>' +
+      '<th class="fs-med-no">NO</th><th class="fs-med-name">NAMA OBAT / KEKUATAN / RUTE</th><th class="fs-med-day">TGL</th>' +
       hourHeader(hourlyMap(list)) + (printMode ? "" : '<th class="fs-med-actions"></th>') + "</tr></thead><tbody>" + rows + "</tbody></table></div>";
   }
 

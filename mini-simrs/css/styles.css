@@ -4806,7 +4806,7 @@ svg {
   white-space: normal !important;
 }
 .fs-med-day {
-  width: 96px;
+  width: 58px;
 }
 .fs-med-time {
   display: block;
@@ -5740,7 +5740,7 @@ svg {
 }
 .fs-print-page .fs-med-table .fs-med-no { width: 30px; }
 .fs-print-page .fs-med-table .fs-med-name { width: 190px; min-width: 0; }
-.fs-print-page .fs-med-table .fs-med-day { width: 78px; }
+.fs-print-page .fs-med-table .fs-med-day { width: 52px; }
 .fs-print-page .fs-med-table .fs-sheet-hour,
 .fs-print-page .fs-med-table .fs-sheet-cell {
   width: auto;
