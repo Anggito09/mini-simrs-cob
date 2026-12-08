@@ -441,6 +441,17 @@
     });
   }
 
+  function shiftISODate(value, days) {
+    const parts = String(value || "").split("-").map(Number);
+    if (!parts[0] || !parts[1] || !parts[2]) return value;
+    const date = new Date(parts[0], parts[1] - 1, parts[2]);
+    date.setDate(date.getDate() + days);
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    return y + "-" + m + "-" + d;
+  }
+
   function buildSampleFlowsheet(episode, date, dayIndex) {
     const day = date || (episode && episode.admission && episode.admission.date) || U.todayISO();
     const phase = Math.max(0, Math.min(3, Number(dayIndex) || 0));
@@ -585,12 +596,13 @@
       if (phase === 1 && index === 1) pd = [{ time: "08:00", volume: 50, note: "Drain luka operasi" }];
       if (phase === 2 && index === 4) pd = [{ time: "14:00", volume: 25, note: "Drain luka operasi" }];
       if (dying && index === 6) pd = [{ time: "18:00", volume: 250, note: "Perdarahan GI / melena" }];
+      const entryDate = Number(time.slice(0, 2)) < 6 ? shiftISODate(day, 1) : day;
 
       return {
         id: "FS-SAMPLE-" + suffix + "-D" + (phase + 1) + "-" + time.replace(":", ""),
-        date: day,
+        date: entryDate,
         time: time,
-        recordedAt: day + "T" + time + ":00+07:00",
+        recordedAt: entryDate + "T" + time + ":00+07:00",
         recordedBy: "Ns. Rina Kartika",
         vitals: {
           sbp: p.sbp[index],

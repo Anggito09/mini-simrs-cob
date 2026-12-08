@@ -29,7 +29,7 @@
     { key: "incubatorTemp", label: "SUHU INCUBATOR", unit: "°C" }
   ];
 
-  const HOUR_ORDER = ["06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "00", "01", "02", "03", "04", "05"];
+  const HOUR_ORDER = ["00", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23"];
 
   const SERIES = [
     { key: "sbp", label: "Sistol", short: "Sistol", unit: "mmHg", color: "#c0392b", range: [80, 190], shape: "circle", get: function (e) { return e.vitals && e.vitals.sbp; } },
@@ -251,6 +251,13 @@
     });
 
     const hint = list.length ? "" : '<text x="' + (padL + innerW / 2) + '" y="' + (padT + innerH / 2) + '" class="fs-graph-hint" text-anchor="middle">Belum ada data — isi lewat "Tambah Data"</text>';
+    const earlyNightEnd = HOUR_ORDER.indexOf("06");
+    const lateNightStart = HOUR_ORDER.indexOf("19");
+    const nightBands =
+      '<rect x="' + padL + '" y="' + padT + '" width="' + (hourW * earlyNightEnd) + '" height="' + innerH + '" fill="#eef4f9" opacity="0.72"/>' +
+      '<rect x="' + (padL + hourW * lateNightStart) + '" y="' + padT + '" width="' + (hourW * (HOURS - lateNightStart)) + '" height="' + innerH + '" fill="#eef4f9" opacity="0.72"/>' +
+      '<text x="' + (padL + hourW * earlyNightEnd / 2).toFixed(1) + '" y="' + (bottom - 9) + '" class="fs-night-label" text-anchor="middle">MALAM</text>' +
+      '<text x="' + (padL + hourW * (lateNightStart + (HOURS - lateNightStart) / 2)).toFixed(1) + '" y="' + (bottom - 9) + '" class="fs-night-label" text-anchor="middle">MALAM</text>';
 
     return '<div class="flowsheet-chart-wrap"><svg viewBox="0 0 ' + W + " " + H + '" class="flowsheet-chart fs-graph-paper" role="img" aria-label="Grafik tanda vital">' +
       "<defs>" +
@@ -259,8 +266,7 @@
       "</defs>" +
       '<rect x="' + padL + '" y="' + padT + '" width="' + innerW + '" height="' + innerH + '" fill="#fbfdfe"/>' +
       '<rect x="' + padL + '" y="' + padT + '" width="' + innerW + '" height="' + innerH + '" fill="url(#fs-gp-bold)"/>' +
-      '<rect x="' + (padL + hourW * HOUR_ORDER.indexOf("19")) + '" y="' + padT + '" width="' + (hourW * (HOURS - HOUR_ORDER.indexOf("19"))) + '" height="' + innerH + '" fill="#eef4f9" opacity="0.72"/>' +
-      '<text x="' + (padL + hourW * (HOUR_ORDER.indexOf("19") + (HOURS - HOUR_ORDER.indexOf("19")) / 2)).toFixed(1) + '" y="' + (bottom - 9) + '" class="fs-night-label" text-anchor="middle">MALAM</text>' +
+      nightBands +
       hourGrid +
       '<rect x="' + padL + '" y="' + padT + '" width="' + innerW + '" height="' + innerH + '" fill="none" stroke="#b9cdd7" stroke-width="1.2"/>' +
       scales +

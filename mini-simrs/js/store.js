@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = "periksa-simrs-cob-v1";
   const FLOWSHEET_RESET_KEY = "periksa-simrs-flowsheet-empty-v1";
-  const FLOWSHEET_SAMPLE_KEY = "periksa-simrs-flowsheet-sample-v4";
+  const FLOWSHEET_SAMPLE_KEY = "periksa-simrs-flowsheet-sample-v5";
   const SAMPLE_ENTRY_ID = /^(FS-SAMPLE-|FS-\d+-S\d+$)/;
   const SAMPLE_LAB_ID = /^(LAB-SAMPLE-|LAB-\d+-S\d+$)/;
   const FINAL_STATUSES = ["verified", "partial", "approved", "rejected"];
@@ -54,7 +54,7 @@
     }
     const episodes = state.episodes || [];
     if (!episodes.length) return false;
-    const days = [window.U.todayISO(-3), window.U.todayISO(-2), window.U.todayISO(-1), window.U.todayISO()];
+    const days = [window.U.todayISO(-4), window.U.todayISO(-3), window.U.todayISO(-2), window.U.todayISO(-1)];
 
     episodes.forEach(function (episode) {
       if (!episode) return;
