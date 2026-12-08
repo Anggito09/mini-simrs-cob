@@ -4823,9 +4823,20 @@ svg {
   height: 22px;
 }
 .fs-mark {
-  color: var(--teal-600);
-  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 18px;
+  padding: 0 4px;
+  border: 1px solid #b9e3dc;
+  border-radius: 5px;
+  background: #eef9f7;
+  color: #0f766e;
+  font-size: 8.5px;
+  font-weight: 700;
   line-height: 1;
+  letter-spacing: 0.02em;
 }
 .fs-date-nav {
   display: inline-flex;
@@ -5910,6 +5921,13 @@ svg {
   body.fs-print-mode .fs-print-page .fs-med-name {
     width: 180px !important;
   }
+  body.fs-print-mode .fs-print-page .fs-mark {
+    min-width: 12px;
+    height: 9px;
+    padding: 0 2px;
+    border-radius: 2px;
+    font-size: 5.5px;
+  }
   body.fs-print-mode .fs-print-page .fs-fluid-table .fs-sheet-param {
     width: 150px !important;
     min-width: 0 !important;
@@ -5961,7 +5979,7 @@ svg {
 }
 .fs-mark:hover,
 .fs-mark:focus {
-  transform: scale(1.35);
+  transform: scale(1.08);
   outline: none;
 }
 @media print {

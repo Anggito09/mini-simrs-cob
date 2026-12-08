@@ -653,6 +653,18 @@
     return parts.join(" · ");
   }
 
+  function entryInitials(entry) {
+    const raw = String((entry && (entry.recordedBy || entry.staff || entry.nurse)) || "").trim();
+    const user = raw && Store.userById ? Store.userById(raw) : null;
+    if (user && user.initials) return user.initials;
+    const clean = raw.replace(/^(ns\.|dr\.|drg\.|prof\.)\s*/i, "").trim();
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return (parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase();
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    const current = Store.currentUser ? Store.currentUser() : null;
+    return (current && current.initials) || "RK";
+  }
+
   function medicationSheet(entries, episode, date, printMode) {
     const list = orderedEntries(entries);
     const minRows = Math.max(5, list.length);
@@ -674,7 +686,7 @@
         HOUR_ORDER.map(function (item) {
           if (item === hour) {
             return '<td class="fs-sheet-cell has-data"><span class="fs-mark" role="button" tabindex="0" data-action="flowsheet-med-dot" data-time="' +
-              U.escapeAttr(entry.time) + '" data-note="' + U.escapeAttr(summary || "Catatan pengobatan") + '" title="' + U.escapeAttr(tip) + '" aria-label="' + U.escapeAttr(tip) + '">●</span></td>';
+              U.escapeAttr(entry.time) + '" data-note="' + U.escapeAttr(summary || "Catatan pengobatan") + '" title="' + U.escapeAttr(tip + " — " + entryInitials(entry)) + '" aria-label="' + U.escapeAttr(tip + " — " + entryInitials(entry)) + '">' + U.escapeHtml(entryInitials(entry)) + '</span></td>';
           }
           return '<td class="fs-sheet-cell"></td>';
         }).join("") +
