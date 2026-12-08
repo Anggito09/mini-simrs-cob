@@ -12,6 +12,18 @@
   App.ui.auditSearch = "";
   App.ui.sidebarOpen = false;
   let lastRoute = "";
+  let printTitle = "";
+
+  function blankPrintTitle() {
+    if (!printTitle) printTitle = document.title;
+    document.title = "\u00A0";
+  }
+
+  window.addEventListener("beforeprint", blankPrintTitle);
+  window.addEventListener("afterprint", function () {
+    if (printTitle) document.title = printTitle;
+    printTitle = "";
+  });
 
   function parseHash() {
     const raw = (window.location.hash || "").replace(/^#\/?/, "");
@@ -1803,6 +1815,7 @@
       return;
     }
     if (action === "flowsheet-print") {
+      blankPrintTitle();
       window.print();
       return;
     }
