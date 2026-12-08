@@ -5386,7 +5386,9 @@ svg {
 }
 
 .fs-monitor-table,
-.fs-lab-table {
+.fs-lab-table,
+.fs-med-table {
+  min-width: 1540px;
   table-layout: fixed;
 }
 .fs-monitor-table .fs-sheet-hour,
@@ -5394,15 +5396,21 @@ svg {
 .fs-lab-table .fs-sheet-hour,
 .fs-lab-table .fs-sheet-cell {
   width: auto;
-  min-width: 40px;
+  min-width: 52px;
 }
 .fs-monitor-table .fs-sheet-cell {
   white-space: normal;
-  line-height: 1.2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.18;
   font-size: 9.5px;
 }
 .fs-lab-table .fs-sheet-cell {
-  white-space: nowrap;
+  white-space: normal;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.18;
+  font-size: 8.5px;
 }
 .fs-monitor-table .fs-sheet-param,
 .fs-lab-table .fs-sheet-param {
@@ -5841,6 +5849,24 @@ svg {
     width: auto !important;
     min-width: 0 !important;
     padding: 4px 2px !important;
+  }
+  body.fs-print-mode .fs-print-page .fs-monitor-table .fs-sheet-cell,
+  body.fs-print-mode .fs-print-page .fs-lab-table .fs-sheet-cell {
+    font-size: 6.8px !important;
+    line-height: 1.15 !important;
+    padding: 2px 1px !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  body.fs-print-mode .fs-print-page .fs-monitor-table .fs-sheet-param,
+  body.fs-print-mode .fs-print-page .fs-lab-table .fs-sheet-param {
+    width: 110px !important;
+    min-width: 0 !important;
+    font-size: 6.8px !important;
+  }
+  body.fs-print-mode .fs-print-page .fs-monitor-table .fs-sheet-hour,
+  body.fs-print-mode .fs-print-page .fs-lab-table .fs-sheet-hour {
+    font-size: 6.5px !important;
   }
   body.fs-print-mode .fs-print-page .fs-med-name {
     width: 180px !important;
