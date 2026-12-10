@@ -6554,35 +6554,6 @@ body.fs-print-mode .fs-print-soap-page .fs-soap-text {
   margin-top: 1px;
 }
 
-.farmasi-rule {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 9px 0;
-  font-size: 10.5px;
-  border-bottom: 1px dashed #edf1f4;
-}
-
-.farmasi-rule:first-child {
-  padding-top: 0;
-}
-
-.farmasi-rule:last-child {
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-
-.farmasi-rule span {
-  color: var(--muted);
-}
-
-.farmasi-rule strong {
-  color: var(--navy-800);
-  font-weight: 650;
-  text-align: right;
-}
-
 @media (max-width: 1180px) {
   .farmasi-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -6591,7 +6562,7 @@ body.fs-print-mode .fs-print-soap-page .fs-soap-text {
   .farmasi-side {
     position: static;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

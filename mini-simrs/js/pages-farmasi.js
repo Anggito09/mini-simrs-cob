@@ -43,9 +43,9 @@
   ];
 
   const PAYERS = [
-    { value: "umum", label: "Umum/Pribadi" },
-    { value: "bpjs", label: "BPJS Kesehatan" },
-    { value: "asuransi", label: "Asuransi Swasta" }
+    { value: "umum", label: "Umum/Pribadi", short: "Umum", adjustment: 0.05 },
+    { value: "bpjs", label: "BPJS Kesehatan", short: "BPJS", adjustment: -0.05 },
+    { value: "asuransi", label: "Asuransi Swasta", short: "Asuransi", adjustment: 0.15 }
   ];
 
   function uiState() {
@@ -84,12 +84,22 @@
     return U.sum(items, function (item) { return Number(item.qty || 0) * Number(item.hargaPT || 0); });
   }
 
-  function classUnitPrice(item, margin) {
-    return Math.round(Number(item.hargaPT || 0) * (1 + margin));
+  function classUnitPrice(item, margin, adjustment) {
+    return Math.round(Number(item.hargaPT || 0) * (1 + margin + Number(adjustment || 0)));
   }
 
-  function classTotal(items, margin) {
-    return U.sum(items, function (item) { return Number(item.qty || 0) * classUnitPrice(item, margin); });
+  function classTotal(items, margin, adjustment) {
+    return U.sum(items, function (item) { return Number(item.qty || 0) * classUnitPrice(item, margin, adjustment); });
+  }
+
+  function payerAdjustment() {
+    const payer = PAYERS.find(function (item) { return item.value === farmasiState().payer; }) || PAYERS[0];
+    return payer.adjustment || 0;
+  }
+
+  function signedPercent(value) {
+    const rounded = Math.round(Number(value || 0) * 100);
+    return (rounded > 0 ? "+" : "") + rounded + "%";
   }
 
   function selectedIds() {
@@ -118,6 +128,7 @@
 
   function refreshTotals() {
     const items = farmasiState().items;
+    const adjustment = payerAdjustment();
     setCurrency("farmasi-total-rs", totalRS(items));
     setCurrency("farmasi-total-pt", totalPT(items));
     document.querySelectorAll("[data-row-total]").forEach(function (node) {
@@ -126,7 +137,7 @@
     });
     document.querySelectorAll("[data-class-total]").forEach(function (node) {
       const meta = CLASSES.find(function (item) { return item.key === node.dataset.classTotal; });
-      if (meta) node.textContent = U.currency(classTotal(items, meta.margin));
+      if (meta) node.textContent = U.currency(classTotal(items, meta.margin, adjustment));
     });
   }
 
@@ -242,24 +253,28 @@
   }
 
   function handleAction(action, element, event) {
-    if (event) event.preventDefault();
     if (action === "farmasi-pick-drug") {
+      if (event) event.preventDefault();
       pickDrug(element.dataset.code);
       return;
     }
     if (action === "farmasi-add") {
+      if (event) event.preventDefault();
       addDrug();
       return;
     }
     if (action === "farmasi-remove-selected") {
+      if (event) event.preventDefault();
       removeSelected();
       return;
     }
     if (action === "farmasi-qty") {
+      if (event) event.preventDefault();
       changeQty(element.dataset.id, Number(element.dataset.dir || 0));
       return;
     }
     if (action === "farmasi-page") {
+      if (event) event.preventDefault();
       setPage(element.dataset.page);
     }
   }
@@ -357,6 +372,7 @@
     const page = pagedItems();
     const selected = selectedIds();
     const payer = PAYERS.find(function (item) { return item.value === state.payer; }) || PAYERS[0];
+    const adjustment = payer.adjustment || 0;
     const start = items.length ? page.start + 1 : 0;
     const end = Math.min(page.start + ui.pageSize, items.length);
     const allPageSelected = page.items.length > 0 && page.items.every(function (item) { return ui.selected[item.id]; });
@@ -421,15 +437,14 @@
       '<div class="card-body">' +
       '<div class="farmasi-summary-total"><span>Total Harga Standar RS</span><strong id="farmasi-total-rs">' + U.currency(totalRS(items)) + '</strong></div>' +
       '<div class="farmasi-summary-total is-pt"><span>Total Harga Standar PT</span><strong id="farmasi-total-pt">' + U.currency(totalPT(items)) + '</strong></div>' +
-      '<div class="farmasi-class-head"><span>Harga Jual Per Kelas</span><span>Margin</span></div>' +
+      '<div class="farmasi-class-head"><span>Harga Jual Per Kelas</span><span>Margin + Penjamin</span></div>' +
       '<div class="farmasi-class-list">' +
       CLASSES.map(function (meta) {
-        return '<div class="farmasi-class-row"><div><strong>' + U.escapeHtml(meta.label) + '</strong><span>' + Math.round(meta.margin * 100) + '%</span></div><span data-class-total="' + U.escapeAttr(meta.key) + '">' + U.currency(classTotal(items, meta.margin)) + '</span></div>';
+        return '<div class="farmasi-class-row"><div><strong>' + U.escapeHtml(meta.label) + '</strong><span>' + Math.round(meta.margin * 100) + '% ' + signedPercent(adjustment) + '</span></div><span data-class-total="' + U.escapeAttr(meta.key) + '">' + U.currency(classTotal(items, meta.margin, adjustment)) + '</span></div>';
       }).join("") +
       '</div>' +
-      '<div class="farmasi-note">' + U.icon("info", 15) + '<span>Harga jual per kelas dihitung dari Harga Standar PT ditambah margin kelas. Harga Standar RS adalah harga jual acuan.</span></div>' +
-      '</div></div>' +
-      '<div class="card farmasi-rules"><div class="card-head"><div><div class="card-title">Aturan simulasi</div><div class="card-subtitle">Dipakai pada halaman ini</div></div>' + U.icon("pill", 17) + '</div><div class="card-body"><div class="farmasi-rule"><span>Harga jual</span><strong>Harga Standar RS</strong></div><div class="farmasi-rule"><span>Harga beli</span><strong>Harga Standar PT</strong></div><div class="farmasi-rule"><span>Kelas 1-3</span><strong>Margin 25%</strong></div><div class="farmasi-rule"><span>VIP</span><strong>Margin 30%</strong></div><div class="farmasi-rule"><span>ICU</span><strong>Margin 35%</strong></div><div class="farmasi-rule"><span>Qty</span><strong>Minimal 1, bisa diubah</strong></div></div></div></aside>';
+      '<div class="farmasi-note">' + U.icon("info", 15) + '<span>Harga jual per kelas dihitung dari Harga Standar PT ditambah margin kelas dan penyesuaian penjamin: ' + PAYERS.map(function (item) { return item.short + " " + signedPercent(item.adjustment); }).join(", ") + '. Harga Standar RS adalah harga jual acuan.</span></div>' +
+      '</div></div></aside>';
 
     return '<div class="farmasi-layout"><div class="farmasi-main">' +
       '<section class="farmasi-hero"><span class="farmasi-hero-kicker">Farmasi</span><h1>Simulasi Harga Obat</h1><p>Hitung harga jual per kelas dari harga beli, atur qty, dan bandingkan total harga standar RS dengan PT.</p></section>' +
