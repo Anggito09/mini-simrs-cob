@@ -166,6 +166,7 @@
     { route: "flowsheet", label: "Flowsheet", icon: "activity", group: "Operasional", roles: ["admin", "dokter", "verifikator"] },
     { route: "farmasi", label: "Farmasi", icon: "pill", group: "Operasional", roles: ["admin", "pendaftaran", "dokter", "coder", "kasir", "verifikator"] },
     { route: "billing", label: "Billing & Koding", icon: "receipt", group: "Klaim & Keuangan", roles: ["admin", "dokter", "coder", "verifikator", "kasir"] },
+    { route: "billing-compare", label: "Billing Perbandingan", icon: "coin", group: "Klaim & Keuangan", roles: ["admin", "coder", "verifikator", "kasir"] },
     { route: "claims", label: "Klaim & Verifikasi", icon: "filecheck", group: "Klaim & Keuangan", roles: ["admin", "coder", "verifikator"] },
     { route: "cashier", label: "Kasir", icon: "wallet", group: "Klaim & Keuangan", roles: ["admin", "kasir", "verifikator"] },
     { route: "audit", label: "Audit Trail", icon: "history", group: "Sistem", roles: ["admin", "verifikator", "kasir"] },
@@ -256,6 +257,19 @@
     defaultJknTariff: 20000000
   };
 
+  const BILLING_CLASSES = [
+    { key: "kelas3", label: "Kelas III", short: "Kelas 3", group: "III", golongan: "C", roomRate: 350000 },
+    { key: "kelas2", label: "Kelas II", short: "Kelas 2", group: "II", golongan: "B", roomRate: 550000 },
+    { key: "kelas1", label: "Kelas I", short: "Kelas 1", group: "I", golongan: "A", roomRate: 850000 },
+    { key: "vip", label: "VIP", short: "VIP", group: "VIP", golongan: "A", roomRate: 1600000 }
+  ];
+
+  const BILLING_CLASS_GROUPS = [
+    { value: "A", label: "Golongan A — Kelas I & VIP" },
+    { value: "B", label: "Golongan B — Kelas II" },
+    { value: "C", label: "Golongan C — Kelas III" }
+  ];
+
   const ITEM_40 = [
     { code: "AKM-VIP", name: "Akomodasi Rawat Inap VIP", category: "Akomodasi", unit: "Kamar/hari", qty: 5, unitPrice: 1600000, suggestedPrimary: true, date: "2026-11-26" },
     { code: "VST-SP", name: "Visite & Tindakan Medis", category: "Tindakan Medis", unit: "Hari", qty: 5, unitPrice: 1200000, suggestedPrimary: true, date: "2026-11-26" },
@@ -272,6 +286,9 @@
     { code: "VST-DPJP", name: "Visite & Tindakan Dokter", category: "Tindakan Medis", unit: "Hari", qty: 3, unitPrice: 700000, suggestedPrimary: true, date: "2026-11-29" },
     { code: "OBT-BMHP", name: "Obat & BMHP", category: "Farmasi", unit: "Paket", qty: 1, unitPrice: 2100000, suggestedPrimary: true, date: "2026-11-29" },
     { code: "LAB-DASAR", name: "Pemeriksaan Laboratorium Dasar", category: "Penunjang", unit: "Paket", qty: 1, unitPrice: 1200000, suggestedPrimary: true, date: "2026-11-30" },
+    { code: "RAD-THORAX", name: "Foto Thorax PA & USG Abdomen", category: "Penunjang", unit: "Paket", qty: 1, unitPrice: 1500000, suggestedPrimary: false, date: "2026-11-30" },
+    { code: "KEP-LUKA", name: "Perawatan Luka & Tindakan Keperawatan", category: "Tindakan Keperawatan", unit: "Paket", qty: 1, unitPrice: 1000000, suggestedPrimary: false, date: "2026-11-30" },
+    { code: "REH-FISIO", name: "Fisioterapi & Rehabilitasi Medik", category: "Rehabilitasi", unit: "Paket", qty: 1, unitPrice: 750000, suggestedPrimary: false, date: "2026-11-30" },
     { code: "ADM-RANAP", name: "Administrasi Rawat Inap", category: "Administrasi", unit: "Paket", qty: 1, unitPrice: 1000000, suggestedPrimary: true, date: "2026-11-30" }
   ];
 
@@ -1440,6 +1457,8 @@
     COB_TYPES: COB_TYPES,
     COORDINATION_SCHEMES: COORDINATION_SCHEMES,
     KAPJ_RULES: KAPJ_RULES,
+    BILLING_CLASSES: BILLING_CLASSES,
+    BILLING_CLASS_GROUPS: BILLING_CLASS_GROUPS,
     ITEM_40: ITEM_40,
     ITEM_10: ITEM_10
   };

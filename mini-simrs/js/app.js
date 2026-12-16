@@ -1592,6 +1592,11 @@
     if (!actionEl) return;
     const action = actionEl.dataset.action;
 
+    if (action.indexOf("billing-compare-") === 0) {
+      if (App.billingCompare) App.billingCompare.handleAction(action, actionEl, event);
+      return;
+    }
+
     if (action.indexOf("farmasi-") === 0) {
       if (App.farmasi) App.farmasi.handleAction(action, actionEl, event);
       return;
@@ -1901,6 +1906,9 @@
 
   function handleChange(event) {
     const target = event.target;
+    if (target.dataset.action && target.dataset.action.indexOf("billing-compare-") === 0) {
+      if (App.billingCompare && App.billingCompare.handleChange(target)) return;
+    }
     if (target.dataset.action && target.dataset.action.indexOf("farmasi-") === 0) {
       if (App.farmasi && App.farmasi.handleChange(target)) return;
     }

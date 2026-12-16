@@ -795,7 +795,7 @@
     return C.pageHeader(
       "Billing & koding",
       "Satu total biaya episode dengan rincian alokasi, kuitansi, dan kesiapan klaim per penjamin.",
-      '<button class="btn" data-action="navigate" data-route="inpatient">' + U.icon("stethoscope", 15) + 'Lihat pelayanan</button><button class="btn btn-primary" data-action="navigate" data-route="claims">' + U.icon("filecheck", 15) + "Buka klaim</button>",
+      '<button class="btn" data-action="navigate" data-route="inpatient">' + U.icon("stethoscope", 15) + 'Lihat pelayanan</button><button class="btn btn-soft" data-action="billing-compare-open">' + U.icon("coin", 15) + 'Billing perbandingan</button><button class="btn btn-primary" data-action="navigate" data-route="claims">' + U.icon("filecheck", 15) + "Buka klaim</button>",
       "Billing episode " + episode.id
     ) +
       billingSummary(episode) +

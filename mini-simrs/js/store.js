@@ -4,9 +4,16 @@
   const STORAGE_KEY = "periksa-simrs-cob-v1";
   const FLOWSHEET_RESET_KEY = "periksa-simrs-flowsheet-empty-v1";
   const FLOWSHEET_SAMPLE_KEY = "periksa-simrs-flowsheet-sample-v12";
+  const BILLING_COMPARE_SAMPLE_KEY = "periksa-simrs-billing-compare-sample-v1";
   const SAMPLE_ENTRY_ID = /^(FS-SAMPLE-|FS-\d+-S\d+$)/;
   const SAMPLE_LAB_ID = /^(LAB-SAMPLE-|LAB-\d+-S\d+$)/;
   const FINAL_STATUSES = ["verified", "partial", "approved", "rejected"];
+  const BILLING_SAMPLE_LEGACY_CODES = ["AKM-KLS1", "VST-DPJP", "OBT-BMHP", "LAB-DASAR", "ADM-RANAP"];
+  const BILLING_SAMPLE_ADDITIONS = [
+    { code: "RAD-THORAX", name: "Foto Thorax PA & USG Abdomen", category: "Penunjang", unit: "Paket", qty: 1, unitPrice: 1500000, date: "2026-11-30" },
+    { code: "KEP-LUKA", name: "Perawatan Luka & Tindakan Keperawatan", category: "Tindakan Keperawatan", unit: "Paket", qty: 1, unitPrice: 1000000, date: "2026-11-30" },
+    { code: "REH-FISIO", name: "Fisioterapi & Rehabilitasi Medik", category: "Rehabilitasi", unit: "Paket", qty: 1, unitPrice: 750000, date: "2026-11-30" }
+  ];
 
   const ROLE_ACTIONS = {
     admin: ["*"],
@@ -86,6 +93,57 @@
     return true;
   }
 
+  function applyBillingCompareSample() {
+    try {
+      if (window.localStorage.getItem(BILLING_COMPARE_SAMPLE_KEY)) return false;
+      window.localStorage.setItem(BILLING_COMPARE_SAMPLE_KEY, "1");
+    } catch (error) {
+      return false;
+    }
+    const episode = (state.episodes || []).find(function (item) {
+      return item && item.id === "EP-2026-0002";
+    });
+    if (!episode || !Array.isArray(episode.items)) return false;
+    const claimActive = (episode.claims || []).some(function (claim) {
+      return claim && (
+        claim.status !== "not_started" ||
+        Number(claim.submittedAmount || 0) > 0 ||
+        Number(claim.approvedAmount || 0) > 0 ||
+        Number(claim.pendingAmount || 0) > 0 ||
+        Boolean(claim.submittedAt) ||
+        Boolean(claim.verifiedAt) ||
+        (claim.receipts || []).length > 0
+      );
+    });
+    const paymentActive = (episode.payments || []).some(function (payment) {
+      return Number((payment && payment.amount) || 0) > 0;
+    });
+    if (claimActive || paymentActive || (episode.receipts || []).length > 0) return false;
+    const legacyCodes = BILLING_SAMPLE_LEGACY_CODES.slice().sort().join("|");
+    const currentCodes = episode.items.map(function (item) { return String(item.code || ""); }).sort().join("|");
+    if (currentCodes !== legacyCodes) return false;
+    BILLING_SAMPLE_ADDITIONS.forEach(function (sample, index) {
+      episode.items.push({
+        id: "ITM-EP2-" + (episode.items.length + 1),
+        code: sample.code,
+        name: sample.name,
+        category: sample.category,
+        unit: sample.unit,
+        qty: sample.qty,
+        unitPrice: sample.unitPrice,
+        discount: 0,
+        net: sample.qty * sample.unitPrice,
+        serviceDate: sample.date,
+        suggestedPrimary: false,
+        createdAt: sample.date + "T10:00:00+07:00",
+        addedBy: "dokter"
+      });
+    });
+    if (state.sequences) state.sequences.item = Math.max(Number(state.sequences.item || 0), episode.items.length);
+    episode.jknTariff = episode.coordinationScheme === "kapj" ? Math.round(totalItems(episode) / 2) : totalItems(episode);
+    return true;
+  }
+
   function load() {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -96,7 +154,8 @@
           ensureStateShape();
           const reset = applyFlowsheetReset();
           const sample = applyFlowsheetSample();
-          if (reset || sample) save();
+          const billingSample = applyBillingCompareSample();
+          if (reset || sample || billingSample) save();
           return state;
         }
       }
