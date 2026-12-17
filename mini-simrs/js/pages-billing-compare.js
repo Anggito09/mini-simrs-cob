@@ -193,13 +193,18 @@
         '<option value="all" ' + (ui.golongan === "all" ? "selected" : "") + ">Semua</option>" + groupOptions + "</select>") +
       "</div>" +
       '<div class="bc-simple-col">' +
-      simpleField("Grup Kelas", '<input class="input" id="bc-grup-kelas" value="' + U.escapeAttr(group) + '" placeholder="Pilih Grup Kelas" readonly aria-label="Grup kelas pasien">') +
+      simpleField("Grup Kelas", '<input class="input bc-readonly-input" id="bc-grup-kelas" value="' + U.escapeAttr(group) + '" placeholder="Otomatis dari No Registrasi" readonly tabindex="-1" title="Grup kelas pasien terisi otomatis setelah No Registrasi ditemukan" aria-label="Grup kelas pasien">') +
       simpleField("No Registrasi", '<input class="input" id="bc-no-reg" data-action="billing-compare-reg" value="' + U.escapeAttr(ui.regQuery) + '" placeholder="No Registrasi Ranap" autocomplete="off" spellcheck="false" aria-label="No Registrasi pasien">') +
       "</div>" +
       "</div>" +
       '<div class="bc-simple-actions">' +
       '<button type="button" class="btn btn-amber" data-action="billing-compare-print-open">Cetak Billing Perbandingan</button>' +
       '<button type="button" class="btn btn-blue" data-action="billing-compare-reset">' + U.icon("refresh", 15) + "Reload</button>" +
+      "</div>" +
+      '<div class="bc-simple-example"><span>Contoh No Registrasi:</span>' +
+      '<button type="button" data-action="billing-compare-fill-example" data-reg="REG-2026-1102">REG-2026-1102 · Siti Aminah</button>' +
+      '<span class="bc-example-sep">·</span>' +
+      '<button type="button" data-action="billing-compare-fill-example" data-reg="REG-2026-1101">REG-2026-1101 · Budi Hartono</button>' +
       "</div>" +
       "</div></div>";
   }
@@ -406,6 +411,20 @@
     }
     if (action === "billing-compare-print-open") {
       openPrintOptions();
+      return;
+    }
+    if (action === "billing-compare-fill-example") {
+      const reg = element && element.dataset ? element.dataset.reg : "";
+      const episode = findEpisodeByReg(reg);
+      if (!episode) return;
+      const ui = uiState();
+      ui.regQuery = episode.regNo;
+      const input = document.getElementById("bc-no-reg");
+      if (input) input.value = episode.regNo;
+      Store.selectEpisode(episode.id);
+      updateGroupField(episode);
+      syncEpisodeContext(episode);
+      C.toast("Contoh " + episode.patient.name + " dimuat. Pilih kelas pembanding lalu klik Cetak Billing Perbandingan.", "info", "Contoh pasien");
       return;
     }
     if (action === "billing-compare-print-actual") {

@@ -7550,6 +7550,45 @@ body.fs-print-mode .fs-print-soap-page .fs-soap-text {
   margin-top: 20px;
 }
 
+.bc-readonly-input {
+  color: var(--navy-800) !important;
+  background: var(--slate-50) !important;
+  cursor: default !important;
+}
+
+.bc-simple-example {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 11px;
+  color: var(--muted-2);
+  font-size: 9px;
+}
+
+.bc-simple-example > span:first-child {
+  font-weight: 650;
+}
+
+.bc-simple-example button {
+  padding: 0;
+  color: var(--teal-700);
+  font-size: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.bc-simple-example button:hover {
+  color: var(--navy-800);
+}
+
+.bc-example-sep {
+  color: var(--slate-300);
+}
+
 .bc-print-patient {
   display: flex;
   flex-direction: column;
